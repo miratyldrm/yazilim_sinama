@@ -1,0 +1,43 @@
+# RL ile Otomatik Test Case Hazırlama
+
+Python kodu için Reinforcement Learning ile birim testi üreten ve sonuçları ölçen masaüstü uygulaması.
+
+## Kurulum (Windows, Python 3.11)
+
+```powershell
+py install 3.11            # Python Install Manager ile
+py -V:3.11 -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+```
+
+## Çalıştırma
+
+```powershell
+python -m app.main        # arayüz
+pytest                    # testler
+```
+
+## Klasör Yapısı (MVC)
+
+```
+app/
+  models/       # iş mantığı: call_graph (US1), metrics (US2), data_loader, test_runner, rl
+  views/        # PySide6 ekranları
+  controllers/  # view <-> model bağlantısı, QThread işçileri
+  core/         # Singleton ConfigManager, Logger
+  utils/
+data/
+  raw/          # indirilen veri setleri (git'e girmez)
+  processed/    # ortak format: <veri_seti>.jsonl
+docs/           # şartname, STD, issue listesi, ekran görüntüleri
+scripts/        # veri hazırlama vb.
+tests/
+```
+
+## Ekip
+
+| Kişi | Sorumluluk |
+|------|-----------|
+| A | RL ortamı ve ajanı, ödül fonksiyonu, TestRunner, coverage ve mutation (US3, US5, US6) |
+| B | Çağrı grafiği, metrikler, veri yükleyici, PySide6 arayüzü, kalite araçları, dokümantasyon (US1, US2, US4) |

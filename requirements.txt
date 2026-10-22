@@ -1,0 +1,30 @@
+# Python 3.11
+
+# --- Arayüz (Kişi B) ---
+PySide6>=6.7,<6.9
+qt-material>=2.14
+
+# --- Metrik ve graf (Kişi B) ---
+radon>=6.0
+networkx>=3.2
+matplotlib>=3.8
+
+# --- Test ve ölçüm ---
+pytest>=8.0
+pytest-qt>=4.4
+pytest-timeout>=2.3
+coverage>=7.4
+
+# --- RL (Kişi A) ---
+torch>=2.2
+gymnasium>=0.29
+stable-baselines3>=2.3
+# mutmut Windows'ta doğrudan çalışmıyor (WSL gerekir); Windows için alternatif:
+cosmic-ray>=8.3
+
+# --- Veri ---
+datasets>=2.18
+pandas>=2.1
+
+# --- Paketleme ---
+pyinstaller>=6.5
