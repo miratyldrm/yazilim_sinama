@@ -18,3 +18,7 @@ logs/
 *.zip
 .scannerwork/
 coverage.xml
+.coverage.*
+coverage.json
+mutants/
+.mutmut-cache

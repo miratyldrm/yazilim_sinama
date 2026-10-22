@@ -25,6 +25,8 @@ cosmic-ray>=8.3
 # --- Veri ---
 datasets>=2.18
 pandas>=2.1
+pyarrow>=16.0
+requests>=2.32
 
 # --- Paketleme ---
 pyinstaller>=6.5
