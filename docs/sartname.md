@@ -31,7 +31,7 @@ masaüstü arayüzünde gösteren bir araç geliştirmek.
 - **Arayüz:** PySide6 + qt-material; uzun işlemler (eğitim, ölçüm) QThread'de çalışır, arayüz donmaz.
 - **Mimari:** MVC (models / views / controllers), ConfigManager ve Logger Singleton.
 - **Performans:** Mutation testi zaman aşımı ile sınırlanır; tek dosya için metrik ve graf < 2 sn.
-- **Kalite:** SonarQube ve Source Monitor raporları; en az 3 white box, en az 5 STD test case'i.
+- **Kalite:** SonarQube ve Source Monitor (Python desteklemediği için lizard) raporları; en az 3 white box, en az 5 STD test case'i.
 
 ## 5. Kullanılan Teknolojiler
 PySide6, qt-material, radon, ast, networkx, matplotlib, pytest, pytest-qt, coverage.py,
@@ -42,8 +42,8 @@ cosmic-ray/mutmut, PyTorch, Gymnasium, Stable-Baselines3, PyInstaller, GitHub Pr
 |------|-------|
 | RL yakınsamıyor | Hafta 6'da çalışan basit DQN; olmazsa rastgele baseline ile karşılaştırıp raporlanır. |
 | Mutation testi yavaş / mutmut Windows'ta çalışmıyor | Alt küme + zaman aşımı; Windows'ta cosmic-ray veya WSL. |
-| Source Monitor Python'u desteklemiyor | Kurulup denenecek; desteklemiyorsa cloc ve lizard ile alternatif rapor üretilip belirtilecek. |
-| SonarQube Java 17 istiyor (makinede Java 8 var) | Java 17 kurulacak veya SonarQube Docker ile çalıştırılacak. |
+| Source Monitor Python'u desteklemiyor | **Gerçekleşti:** Python desteği yok; lizard ile alternatif rapor üretildi (docs/kalite_araclari.md). |
+| SonarQube Java 17+ istiyor (makinede Java 8 var) | **Çözüldü:** 26.x sürümü Java 21 istiyor; taşınabilir JDK 21 ile kuruldu (docs/kalite_araclari.md). |
 
 ## 7. Teslim Edilecekler
 Kaynak kod (GitHub), `.exe`, final rapor, STD dokümanı, şartname/sözleşme, Sonar ve Source Monitor
