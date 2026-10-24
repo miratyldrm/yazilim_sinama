@@ -14,6 +14,8 @@ pytest>=8.0
 pytest-qt>=4.4
 pytest-timeout>=2.3
 coverage>=7.4
+# Source Monitor Python desteklemediği için yerine (#4)
+lizard>=1.17
 
 # --- RL (Kişi A) ---
 torch>=2.2
