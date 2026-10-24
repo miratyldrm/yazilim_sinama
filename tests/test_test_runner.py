@@ -1,6 +1,6 @@
 import pytest
 
-from testgen.runner.test_runner import TestRunner
+from app.models.test_runner import TestRunner
 
 SOURCE = """
 def sign(x):

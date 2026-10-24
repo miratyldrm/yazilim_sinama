@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from testgen.data.schema import CodeSample
+from app.models.data_loader import CodeSample
 
 TEST_FILE = "test_generated.py"
 
@@ -60,7 +60,7 @@ class TestRunner:
 
     def run_sample(self, sample: CodeSample, tests: str | None = None) -> RunResult:
         """Bir veri seti ornegini verilen testlerle (yoksa hazir testlerle) calistirir."""
-        return self.run(sample.source, sample.reference_tests if tests is None else tests, sample.module_name)
+        return self.run(sample.code, (sample.tests or "") if tests is None else tests, sample.module_name)
 
     def run(self, source: str, tests: str, module_name: str = "target") -> RunResult:
         result = RunResult()

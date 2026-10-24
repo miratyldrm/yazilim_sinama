@@ -15,43 +15,44 @@ Sistemde 3.11 yoksa: `pip install uv`, `uv python install 3.11`, `uv venv --pyth
 ## Veri setleri (Hafta 1)
 
 ```bash
-python -m testgen.data.prepare          # dördünü indirir ve dönüştürür
-python -m testgen.data.prepare humaneval
+python scripts/prepare_datasets.py              # dördünü indirir ve dönüştürür
+python scripts/prepare_datasets.py HumanEval
 ```
 
-Çıktı `data/processed/<veri_seti>.jsonl` (git'e eklenmez, komutla yeniden üretilir).
+Çıktı `data/processed/<veri_seti>.jsonl` (git'e eklenmez, komutla yeniden üretilir); `app/models/data_loader.py` ile okunur.
 
 | Veri seti | Rol | Kaynak | Örnek |
 |---|---|---|---|
-| testgenevallite | geliştirme | HF `kjain14/testgenevallite` (test + dev) | 175 |
-| testgeneval | ana deney | HF `kjain14/testgeneval` (test + dev; 3.8 GB'lık train split'i alınmadı) | 1420 |
-| humaneval | dış test | `openai/human-eval` | 164 |
-| python_code_small | dış test | Herkese açık kaynağı yok: `.py` dosyaları `data/raw/python_code_small/` altına kopyalanmalı (`x.py` için varsa `test_x.py` hazır test olarak alınır) | – |
+| TestGenEvalLite | geliştirme | HF `kjain14/testgenevallite` (test + dev) | 175 |
+| TestGenEval | ana deney | HF `kjain14/testgeneval` (test + dev; 3.8 GB'lık train split'i alınmadı) | 1420 |
+| HumanEval | dış test | `openai/human-eval` | 164 |
+| 67_Python_Code_Small | dış test | Herkese açık kaynağı yok: `.py` dosyaları `data/raw/python_code_small/` altına kopyalanmalı (`x.py` için varsa `test_x.py` hazır test olarak alınır) | – |
 
-Ortak kayıt formatı (`testgen/data/schema.py` → `CodeSample`):
+Ortak kayıt formatı (`app/models/data_loader.py` → `CodeSample`):
 
 | Alan | Açıklama |
 |---|---|
 | `id` | `<veri_seti>/<ad>` |
-| `dataset`, `split` | veri seti ve bölüm (`test`, `dev`, `all`) |
-| `module_name` | test edilen kodun import adı |
-| `source` | test edilecek Python kodu |
-| `reference_tests` | veri setindeki hazır testler (pytest), yoksa boş |
+| `dataset` | veri seti adı |
+| `code` | test edilecek Python kodu |
+| `tests` | veri setindeki hazır testler (pytest), yoksa `null` |
 | `entry_point` | HumanEval'de test edilen fonksiyon |
+| `split` | bölüm (`test`, `dev`, `all`) |
+| `module_name` | test edilen kodun import adı |
 | `standalone` | `False`: TestGenEval örnekleri gerçek depolara (django, sympy…) bağlı, tek başına çalışmaz |
 | `meta` | veri setine özgü alanlar (repo, commit, baseline kapsamları…) |
 
 ## TestRunner (Hafta 2)
 
-`testgen/runner/test_runner.py`: kaynak + test kodunu geçici bir klasöre yazar, `coverage run --branch -m pytest` ile ayrı süreçte çalıştırır.
+`app/models/test_runner.py`: kaynak + test kodunu geçici bir klasöre yazar, `coverage run --branch -m pytest` ile ayrı süreçte çalıştırır.
 
 ```python
-from testgen.runner.test_runner import TestRunner
+from app.models.test_runner import TestRunner
 r = TestRunner(timeout=30).run(source, tests, module_name="target")
 r.compiled, r.passed, r.failed, r.line_coverage, r.branch_coverage, r.duration
 ```
 
-Ön deneme: `python experiments/pytest_coverage_trial.py --limit 20` (HumanEval, ilk 20 problem):
+Ön deneme: `python scripts/pytest_coverage_trial.py --limit 20` (HumanEval, ilk 20 problem):
 
 | Testler | Ort. satır kapsamı | Ort. dal kapsamı (13 dallı problem) | Ort. süre |
 |---|---|---|---|

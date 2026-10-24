@@ -5,7 +5,7 @@ Her ornek icin iki durum olculur:
   import     yalnizca modulu import eden bos test (alt sinir)
 RL odulunun alacagi kapsam araligini ve tek calistirma suresini gormek icindir.
 
-    python experiments/pytest_coverage_trial.py --limit 20
+    python scripts/pytest_coverage_trial.py --limit 20
 """
 from __future__ import annotations
 
@@ -18,24 +18,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from testgen.data.schema import read_jsonl  # noqa: E402
-from testgen.runner.test_runner import TestRunner  # noqa: E402
+from app.models.data_loader import load_dataset  # noqa: E402
+from app.models.test_runner import TestRunner  # noqa: E402
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", default="humaneval")
+    ap.add_argument("--dataset", default="HumanEval")
     ap.add_argument("--limit", type=int, default=20)
     ap.add_argument("--timeout", type=float, default=30)
     args = ap.parse_args()
 
-    path = ROOT / "data" / "processed" / f"{args.dataset}.jsonl"
-    samples = [s for s in read_jsonl(path) if s.standalone][: args.limit]
+    samples = [s for s in load_dataset(args.dataset) if s.standalone][: args.limit]
     runner = TestRunner(timeout=args.timeout)
 
     rows = []
     for s in samples:
-        for mode, tests in (("reference", s.reference_tests),
+        for mode, tests in (("reference", s.tests or ""),
                             ("import", f"import {s.module_name}\n\ndef test_import():\n    pass\n")):
             r = runner.run_sample(s, tests)
             rows.append({"id": s.id, "mode": mode} | r.to_dict())

@@ -1,9 +1,12 @@
-"""Veri setlerinin indirilmesi ve ortak formata (CodeSample) cevrilmesi.
+"""Veri setlerinin indirilmesi ve ortak formata cevrilmesi.
+
+Cikti: data/processed/<veri_seti>.jsonl, app/models/data_loader.py'nin okudugu format
+(code, tests, entry_point + TestRunner icin split, module_name, standalone, meta).
 
 Kullanim:
-    python -m testgen.data.prepare                  # hepsi
-    python -m testgen.data.prepare humaneval        # yalnizca biri
-    python -m testgen.data.prepare --skip-download  # yalnizca donusturme
+    python scripts/prepare_datasets.py                  # hepsi
+    python scripts/prepare_datasets.py HumanEval        # yalnizca biri
+    python scripts/prepare_datasets.py --skip-download  # yalnizca donusturme
 
 Kaynaklar:
     HumanEval          github.com/openai/human-eval (164 problem)
@@ -20,16 +23,18 @@ import gzip
 import json
 import re
 import sys
+from dataclasses import asdict
 from pathlib import Path
-from typing import Callable, Iterator
+from typing import Callable, Iterable, Iterator
 
 import requests
 
-from testgen.data.schema import DATASETS, CodeSample, write_jsonl
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
-ROOT = Path(__file__).resolve().parents[2]
+from app.models.data_loader import DATASETS, CodeSample, dataset_path  # noqa: E402
+
 RAW_DIR = ROOT / "data" / "raw"
-PROCESSED_DIR = ROOT / "data" / "processed"
 
 HUMANEVAL_URL = "https://github.com/openai/human-eval/raw/master/data/HumanEval.jsonl.gz"
 HF_PARQUET_URL = "https://huggingface.co/datasets/kjain14/{name}/resolve/main/data/{split}-00000-of-00001.parquet"
@@ -50,6 +55,16 @@ def _download(url: str, dest: Path) -> Path:
                 f.write(chunk)
     tmp.replace(dest)
     return dest
+
+
+def write_jsonl(samples: Iterable[CodeSample], path: Path) -> int:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    n = 0
+    with path.open("w", encoding="utf-8") as f:
+        for s in samples:
+            f.write(json.dumps(asdict(s), ensure_ascii=False) + "\n")
+            n += 1
+    return n
 
 
 def _module_name(text: str) -> str:
@@ -77,39 +92,39 @@ def convert_humaneval() -> Iterator[CodeSample]:
                 f"def test_check():\n    check({row['entry_point']})\n"
             )
             yield CodeSample(
-                id=f"humaneval/{mod}",
-                dataset="humaneval",
+                id=f"HumanEval/{mod}",
+                dataset="HumanEval",
+                code=row["prompt"] + row["canonical_solution"],
+                tests=tests,
+                entry_point=row["entry_point"],
                 split="test",
                 module_name=mod,
-                source=row["prompt"] + row["canonical_solution"],
-                reference_tests=tests,
-                entry_point=row["entry_point"],
                 meta={"task_id": row["task_id"]},
             )
 
 
 # --------------------------------------------------------------------------- TestGenEval(Lite)
 
-def _download_testgeneval(name: str) -> None:
+def _download_testgeneval(hf_name: str) -> None:
     for split in TESTGENEVAL_SPLITS:
-        _download(HF_PARQUET_URL.format(name=name, split=split), RAW_DIR / name / f"{split}.parquet")
+        _download(HF_PARQUET_URL.format(name=hf_name, split=split), RAW_DIR / hf_name / f"{split}.parquet")
 
 
-def _convert_testgeneval(name: str) -> Iterator[CodeSample]:
+def _convert_testgeneval(hf_name: str, name: str) -> Iterator[CodeSample]:
     import pandas as pd
 
     for split in TESTGENEVAL_SPLITS:
-        df = pd.read_parquet(RAW_DIR / name / f"{split}.parquet")
+        df = pd.read_parquet(RAW_DIR / hf_name / f"{split}.parquet")
         for row in df.itertuples(index=False):
             code_file = row.code_file
             covs = row.baseline_covs if isinstance(row.baseline_covs, dict) else {}
             yield CodeSample(
                 id=f"{name}/{row.id}",
                 dataset=name,
+                code=row.code_src,
+                tests=row.test_src,
                 split=split,
                 module_name=code_file.removesuffix(".py").replace("/", "."),
-                source=row.code_src,
-                reference_tests=row.test_src,
                 # Bu ornekler gercek depolardan (django, sympy ...) alinmistir; testleri
                 # calistirmak icin depo ortami gerekir.
                 standalone=False,
@@ -144,12 +159,12 @@ def convert_python_code_small() -> Iterator[CodeSample]:
         mod = _module_name(rel.with_suffix("").as_posix())
         test_file = p.with_name(f"test_{p.name}")
         yield CodeSample(
-            id=f"python_code_small/{mod}",
-            dataset="python_code_small",
+            id=f"67_Python_Code_Small/{mod}",
+            dataset="67_Python_Code_Small",
+            code=p.read_text(encoding="utf-8", errors="replace"),
+            tests=test_file.read_text(encoding="utf-8") if test_file.exists() else None,
             split="all",
             module_name=mod,
-            source=p.read_text(encoding="utf-8", errors="replace"),
-            reference_tests=test_file.read_text(encoding="utf-8") if test_file.exists() else "",
             meta={"path": rel.as_posix()},
         )
 
@@ -157,12 +172,12 @@ def convert_python_code_small() -> Iterator[CodeSample]:
 # --------------------------------------------------------------------------- CLI
 
 PIPELINES: dict[str, tuple[Callable[[], None], Callable[[], Iterator[CodeSample]]]] = {
-    "humaneval": (download_humaneval, convert_humaneval),
-    "testgenevallite": (lambda: _download_testgeneval("testgenevallite"),
-                        lambda: _convert_testgeneval("testgenevallite")),
-    "testgeneval": (lambda: _download_testgeneval("testgeneval"),
-                    lambda: _convert_testgeneval("testgeneval")),
-    "python_code_small": (download_python_code_small, convert_python_code_small),
+    "TestGenEvalLite": (lambda: _download_testgeneval("testgenevallite"),
+                        lambda: _convert_testgeneval("testgenevallite", "TestGenEvalLite")),
+    "TestGenEval": (lambda: _download_testgeneval("testgeneval"),
+                    lambda: _convert_testgeneval("testgeneval", "TestGenEval")),
+    "HumanEval": (download_humaneval, convert_humaneval),
+    "67_Python_Code_Small": (download_python_code_small, convert_python_code_small),
 }
 
 
@@ -170,8 +185,9 @@ def prepare(name: str, skip_download: bool = False) -> int:
     download, convert = PIPELINES[name]
     if not skip_download:
         download()
-    n = write_jsonl(convert(), PROCESSED_DIR / f"{name}.jsonl")
-    print(f"  {name}: {n} ornek -> data/processed/{name}.jsonl")
+    path = dataset_path(name)
+    n = write_jsonl(convert(), path)
+    print(f"  {name}: {n} ornek -> {path.relative_to(ROOT)}")
     return n
 
 

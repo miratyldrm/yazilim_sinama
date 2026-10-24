@@ -2,13 +2,14 @@
 
 Ortak format (data/processed/<veri_seti>.jsonl, her satır bir örnek):
     {"id": str, "dataset": str, "code": str, "tests": str | null, "entry_point": str | null}
+İsteğe bağlı alanlar (TestRunner için): split, module_name, standalone, meta.
 
 Veri setlerini indirip bu formata çevirmek Kişi A'nın işi (scripts/prepare_datasets.py).
 """
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -30,6 +31,10 @@ class CodeSample:
     code: str
     tests: str | None = None
     entry_point: str | None = None
+    split: str = "all"                # "test", "dev" veya "all"
+    module_name: str = "target"       # test edilen kodun import adı
+    standalone: bool = True           # False: örnek gerçek bir depoya bağlı, tek başına çalışmaz
+    meta: dict = field(default_factory=dict)
 
 
 def dataset_path(name: str, base_dir: Path = PROCESSED_DIR) -> Path:
@@ -58,6 +63,10 @@ def load_dataset(name: str, base_dir: Path = PROCESSED_DIR, limit: int | None = 
                 code=row["code"],
                 tests=row.get("tests"),
                 entry_point=row.get("entry_point"),
+                split=row.get("split", "all"),
+                module_name=row.get("module_name", "target"),
+                standalone=row.get("standalone", True),
+                meta=row.get("meta") or {},
             ))
             if limit is not None and len(samples) >= limit:
                 break
