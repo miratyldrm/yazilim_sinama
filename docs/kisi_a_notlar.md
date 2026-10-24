@@ -88,7 +88,26 @@ cfg.get("runner.timeout"); cfg.path("paths.runs_dir"); cfg.set("runner.timeout",
 
 `app/core/logger.py` → `Logger` (Singleton): `app` logger'ına konsol + dönen dosya (`logs/app.log`, 1 MB × 3) handler'ı bir kez eklenir. `get_logger(__name__)` ya da doğrudan `logging.getLogger(__name__)` kullanan tüm `app.*` modülleri aynı çıktıya yazar. `app/main.py`'deki `basicConfig` ve controller'daki geçici logging bununla değiştirildi.
 
-TestRunner taslağı: parametre verilmezse `runner.*` ayarlarını kullanır, her çalıştırmayı loglar.
+TestRunner taslağı: parametre verilmezse `runner.*` ayarlarını kullanır, her çalıştırmayı `DEBUG` seviyesinde loglar (zaman aşımı `WARNING`).
+
+## TestRunner: pytest + coverage.py entegrasyonu (Hafta 4)
+
+`RunResult` artık yalnızca toplamları değil ayrıntıları da taşır:
+
+| Alan | Kaynak | Kullanım |
+|---|---|---|
+| `test_cases` → `TestCaseResult(name, outcome, duration, message)` | JUnit XML | arayüzde test listesi, US4 test sayısı |
+| `executed_lines`, `missing_lines` | coverage JSON | kaynak kod ekranında kapsanmayan satırları boyamak |
+| `missing_branches` → `(kaynak, hedef)` | coverage JSON | ödülde dal bonusu; hedef < 0: fonksiyondan çıkış |
+| `functions` → `FunctionCoverage(name, start_line, line_coverage, branch_coverage, missing_lines)` | coverage JSON (7.6+) | çağrı grafiğinde düğüm başına kapsam |
+| `exit_code` | pytest | `5`: hiç test toplanmadı |
+
+- `summary()` yalnızca sayısal alanları döndürür (CSV / tablo); `to_dict()` hepsini.
+- `module_name="pkg.sub.mod"` verilirse `pkg/__init__.py`, `pkg/sub/__init__.py`, `pkg/sub/mod.py` oluşturulur (TestGenEval modülleri için).
+- Alt süreçte `PYTHONPATH` temizlenir, `.pyc` yazılmaz.
+- `requirements.txt`: `coverage>=7.6` (fonksiyon bazında kapsam için).
+
+Ön deneme tekrarlandı (HumanEval ilk 20): sonuçlar Hafta 2 ile aynı (veri setinin testleri %100 satır / %98.7 dal, yalnızca import %32.9 satır), ort. süre ~0.85 sn.
 
 ## Açık konular
 - 67_Python_Code_Small dosyalarının kaynağı.

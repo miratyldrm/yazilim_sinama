@@ -37,7 +37,7 @@ def main() -> None:
         for mode, tests in (("reference", s.tests or ""),
                             ("import", f"import {s.module_name}\n\ndef test_import():\n    pass\n")):
             r = runner.run_sample(s, tests)
-            rows.append({"id": s.id, "mode": mode} | r.to_dict())
+            rows.append({"id": s.id, "mode": mode} | r.summary())
             print(f"{s.id:28} {mode:9} pass={r.passed}/{r.total} "
                   f"line={r.line_coverage or 0:5.1f}% branch={r.branch_coverage if r.branch_coverage is not None else float('nan'):5.1f}% "
                   f"{r.duration:5.2f}s")
@@ -45,7 +45,7 @@ def main() -> None:
     out = ROOT / "runs" / f"trial_{args.dataset}.csv"
     out.parent.mkdir(exist_ok=True)
     with out.open("w", newline="", encoding="utf-8") as f:
-        fields = [k for k in rows[0] if k != "message"]
+        fields = list(rows[0])
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)

@@ -13,7 +13,8 @@ matplotlib>=3.8
 pytest>=8.0
 pytest-qt>=4.4
 pytest-timeout>=2.3
-coverage>=7.4
+# coverage 7.6+: fonksiyon bazında kapsam (TestRunner)
+coverage>=7.6
 # Source Monitor Python desteklemediği için yerine (#4)
 lizard>=1.17
 

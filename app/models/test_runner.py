@@ -1,20 +1,23 @@
-"""TestRunner iskeleti: bir kaynak modul ve test kodunu yalitilmis bir klasorde
+"""TestRunner: bir kaynak modul ve test kodunu yalitilmis bir klasorde
 pytest + coverage.py ile calistirir, sonuclari RunResult olarak dondurur.
 
 Hafta 2 kapsami: tek calistirma, satir/dal kapsami, gecen/kalan test sayisi,
 derleme kontrolu ve zaman asimi. Hafta 3: varsayilanlar ConfigManager'dan
-(runner.*), calistirmalar Logger'a yazilir. Mutation score Hafta 5'te eklenecek.
+(runner.*), calistirmalar Logger'a yazilir. Hafta 4: test bazinda sonuclar
+(JUnit XML), eksik satir/dallar ve fonksiyon bazinda kapsam (coverage JSON),
+paket icindeki moduller (``pkg.mod``). Mutation score Hafta 5'te eklenecek.
 """
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from app.core.config import ConfigManager
@@ -24,6 +27,38 @@ from app.models.data_loader import CodeSample
 log = get_logger(__name__)
 
 TEST_FILE = "test_generated.py"
+
+# pytest cikis kodlari (pytest.ExitCode)
+EXIT_NO_TESTS = 5
+
+
+@dataclass
+class TestCaseResult:
+    __test__ = False  # pytest bu sinifi test sinifi sanmasin
+
+    name: str
+    outcome: str                    # "passed", "failed", "error" veya "skipped"
+    duration: float = 0.0
+    message: str = ""               # basarisizlik / hata mesajinin ilk satiri
+
+
+@dataclass
+class FunctionCoverage:
+    name: str                       # "f", "Sinif.metot"
+    start_line: int
+    num_statements: int
+    covered_lines: int
+    num_branches: int
+    covered_branches: int
+    missing_lines: list[int] = field(default_factory=list)
+
+    @property
+    def line_coverage(self) -> float | None:
+        return 100.0 * self.covered_lines / self.num_statements if self.num_statements else None
+
+    @property
+    def branch_coverage(self) -> float | None:
+        return 100.0 * self.covered_branches / self.num_branches if self.num_branches else None
 
 
 @dataclass
@@ -35,12 +70,18 @@ class RunResult:
     skipped: int = 0
     duration: float = 0.0           # saniye, pytest + coverage toplam
     timed_out: bool = False
+    exit_code: int | None = None    # pytest cikis kodu; zaman asimi veya derleme hatasinda None
     line_coverage: float | None = None    # 0-100
     branch_coverage: float | None = None  # 0-100; dal yoksa None
     covered_lines: int = 0
     num_statements: int = 0
     covered_branches: int = 0
     num_branches: int = 0
+    executed_lines: list[int] = field(default_factory=list)
+    missing_lines: list[int] = field(default_factory=list)
+    missing_branches: list[tuple[int, int]] = field(default_factory=list)  # (kaynak, hedef); hedef<0: cikis
+    functions: list[FunctionCoverage] = field(default_factory=list)
+    test_cases: list[TestCaseResult] = field(default_factory=list)
     message: str = ""               # derleme hatasi, zaman asimi veya pytest ciktisinin sonu
 
     @property
@@ -50,6 +91,13 @@ class RunResult:
     @property
     def pass_rate(self) -> float:
         return self.passed / self.total if self.total else 0.0
+
+    def summary(self) -> dict:
+        """Tek satirlik sayisal ozet (CSV, arayuz tablosu)."""
+        skip = {"executed_lines", "missing_lines", "missing_branches", "functions", "test_cases", "message"}
+        return {k: v for k, v in asdict(self).items() if k not in skip} | {
+            "total": self.total, "pass_rate": self.pass_rate,
+        }
 
     def to_dict(self) -> dict:
         return asdict(self) | {"total": self.total, "pass_rate": self.pass_rate}
@@ -73,26 +121,28 @@ class TestRunner:
 
     def run(self, source: str, tests: str, module_name: str = "target") -> RunResult:
         result = RunResult()
-        err = self._compile_error(source, f"{module_name}.py") or self._compile_error(tests, TEST_FILE)
+        module_file = Path(*module_name.split(".")).with_suffix(".py")
+        err = self._compile_error(source, module_file.as_posix()) or self._compile_error(tests, TEST_FILE)
         if err:
             result.message = err
-            log.info("%s: derlenemedi (%s)", module_name, err)
+            log.debug("%s: derlenemedi (%s)", module_name, err)
             return result
         result.compiled = True
 
         workdir = Path(tempfile.mkdtemp(prefix="testgen_"))
         try:
-            (workdir / f"{module_name}.py").write_text(source, encoding="utf-8")
+            self._write_module(workdir, module_file, source)
             (workdir / TEST_FILE).write_text(tests, encoding="utf-8")
             self._run_pytest(workdir, module_name, result)
             self._read_junit(workdir / "report.xml", result)
-            self._read_coverage(workdir, result)
+            self._read_coverage(workdir, module_file, result)
         finally:
             if self.keep_workdir:
                 result.message += f"\nworkdir: {workdir}"
             else:
                 shutil.rmtree(workdir, ignore_errors=True)
-        log.info(
+        # RL egitiminde binlerce calistirma olacak; varsayilan INFO seviyesinde gorunmesin
+        log.debug(
             "%s: %d/%d gecti, satir=%s dal=%s, %.2f sn%s",
             module_name, result.passed, result.total,
             _pct(result.line_coverage), _pct(result.branch_coverage), result.duration,
@@ -110,16 +160,32 @@ class TestRunner:
             return f"{filename}: {type(e).__name__}: {e}"
         return None
 
+    @staticmethod
+    def _write_module(workdir: Path, module_file: Path, source: str) -> None:
+        """``pkg.mod`` icin pkg/__init__.py ve pkg/mod.py olusturur."""
+        path = workdir / module_file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        for parent in module_file.parents:
+            if parent != Path("."):
+                (workdir / parent / "__init__.py").touch()
+        path.write_text(source, encoding="utf-8")
+
     def _run_pytest(self, workdir: Path, module_name: str, result: RunResult) -> None:
         cmd = [
             self.python, "-m", "coverage", "run", *(["--branch"] if self.branch else []),
             f"--source={module_name}",
             "-m", "pytest", TEST_FILE, "-q", "-p", "no:cacheprovider", "--junitxml=report.xml",
         ]
+        # Ust surecin PYTHONPATH'i test edilen modulun yerine baska bir modulu getirmesin
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"} | {"PYTHONDONTWRITEBYTECODE": "1"}
         start = time.perf_counter()
         try:
-            proc = subprocess.run(cmd, cwd=workdir, capture_output=True, text=True, timeout=self.timeout)
+            proc = subprocess.run(cmd, cwd=workdir, env=env, capture_output=True, text=True,
+                                  timeout=self.timeout)
+            result.exit_code = proc.returncode
             result.message = (proc.stdout + proc.stderr)[-2000:]
+            if proc.returncode == EXIT_NO_TESTS:
+                result.message = "test bulunamadi\n" + result.message
         except subprocess.TimeoutExpired:
             result.timed_out = True
             result.message = f"zaman asimi ({self.timeout} sn)"
@@ -130,17 +196,26 @@ class TestRunner:
     def _read_junit(path: Path, result: RunResult) -> None:
         if not path.exists():
             return
-        root = ET.parse(path).getroot()
-        suite = root if root.tag == "testsuite" else root.find("testsuite")
-        if suite is None:
-            return
-        total = int(suite.get("tests", 0))
-        result.failed = int(suite.get("failures", 0))
-        result.errors = int(suite.get("errors", 0))
-        result.skipped = int(suite.get("skipped", 0))
-        result.passed = total - result.failed - result.errors - result.skipped
+        for case in ET.parse(path).getroot().iter("testcase"):
+            outcome, message = "passed", ""
+            for tag in ("failure", "error", "skipped"):
+                node = case.find(tag)
+                if node is not None:
+                    outcome = "failed" if tag == "failure" else tag
+                    message = (node.get("message") or node.text or "").strip().split("\n")[0]
+                    break
+            result.test_cases.append(TestCaseResult(
+                name=case.get("name", ""),
+                outcome=outcome,
+                duration=float(case.get("time") or 0),
+                message=message,
+            ))
+        counts = {o: sum(c.outcome == o for c in result.test_cases)
+                  for o in ("passed", "failed", "error", "skipped")}
+        result.passed, result.failed = counts["passed"], counts["failed"]
+        result.errors, result.skipped = counts["error"], counts["skipped"]
 
-    def _read_coverage(self, workdir: Path, result: RunResult) -> None:
+    def _read_coverage(self, workdir: Path, module_file: Path, result: RunResult) -> None:
         if not (workdir / ".coverage").exists():
             return
         subprocess.run(
@@ -150,7 +225,8 @@ class TestRunner:
         cov_file = workdir / "coverage.json"
         if not cov_file.exists():
             return
-        totals = json.loads(cov_file.read_text(encoding="utf-8"))["totals"]
+        data = json.loads(cov_file.read_text(encoding="utf-8"))
+        totals = data["totals"]
         result.covered_lines = totals["covered_lines"]
         result.num_statements = totals["num_statements"]
         result.covered_branches = totals.get("covered_branches", 0)
@@ -159,6 +235,27 @@ class TestRunner:
             result.line_coverage = 100.0 * result.covered_lines / result.num_statements
         if result.num_branches:
             result.branch_coverage = 100.0 * result.covered_branches / result.num_branches
+
+        info = next((v for k, v in data["files"].items() if Path(k) == module_file), None)
+        if info is None:
+            return
+        result.executed_lines = info["executed_lines"]
+        result.missing_lines = info["missing_lines"]
+        result.missing_branches = [tuple(b) for b in info.get("missing_branches", [])]
+        # Fonksiyon bazinda kapsam coverage 7.6+ ile gelir; "" modul seviyesindeki kod
+        for name, fn in info.get("functions", {}).items():
+            if not name:
+                continue
+            s = fn["summary"]
+            result.functions.append(FunctionCoverage(
+                name=name,
+                start_line=fn.get("start_line", 0),
+                num_statements=s["num_statements"],
+                covered_lines=s["covered_lines"],
+                num_branches=s.get("num_branches", 0),
+                covered_branches=s.get("covered_branches", 0),
+                missing_lines=fn["missing_lines"],
+            ))
 
 
 def _pct(value: float | None) -> str:
