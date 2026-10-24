@@ -13,6 +13,11 @@ def window(qtbot):
     return w
 
 
+def test_welcome_shown_before_file(window):
+    assert window.code_view.pages.currentIndex() == 0
+    assert window.file_label.text() == "Dosya seçilmedi"
+
+
 def test_menu_switches_pages(window):
     assert window.menu.count() == window.stack.count() == 5
     window.menu.setCurrentRow(2)
@@ -22,13 +27,15 @@ def test_menu_switches_pages(window):
 def test_open_file_fills_views(window, sample_path):
     window.file_selected.emit(str(sample_path))
 
-    assert window.metrics_view.metrics_table.rowCount() >= 10
+    assert len(window.metrics_view.metric_rows()) >= 10
     names = [window.metrics_view.functions_table.item(r, 0).text()
              for r in range(window.metrics_view.functions_table.rowCount())]
     assert "fib" in names and "Stats.mean" in names
-    assert "humaneval_sample" in window.code_view.title.text()
-    assert "Fonksiyon: 8" in window.graph_view.summary_label.text()
-    assert "Özyinelemeli: 1" in window.graph_view.summary_label.text()
+    assert window.metrics_view.cards["loc"].value_label.text() == "47"
+    assert window.file_label.text() == "humaneval_sample.py"
+    assert window.code_view.pages.currentWidget() is window.code_view.editor
+    assert window.graph_view.cards["fonksiyon_sayisi"].value_label.text() == "8"
+    assert window.graph_view.cards["ozyinelemeli"].value_label.text() == "1"
 
 
 def test_external_checkbox_redraws(window, sample_path):

@@ -68,6 +68,14 @@ METRIC_LABELS: dict[str, str] = {
 }
 
 
+# Arayüzde metrikler bu gruplar altında listelenir
+METRIC_GROUPS: dict[str, list[str]] = {
+    "Satır": ["loc", "lloc", "sloc", "comments", "multi", "blank"],
+    "Karmaşıklık": ["cc_total", "cc_avg", "cc_max", "block_count", "mi"],
+    "Halstead": ["h1", "h2", "N1", "N2", "vocabulary", "length", "volume", "difficulty", "effort", "time", "bugs"],
+}
+
+
 def compute_metrics(source: str) -> CodeMetrics:
     raw = analyze(source)
     blocks = cc_visit(source)

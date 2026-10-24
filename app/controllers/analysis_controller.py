@@ -8,7 +8,7 @@ from PySide6.QtCore import QObject
 
 from app.models.call_graph import build_call_graph, graph_summary
 from app.models.data_loader import CodeSample, load_source_file
-from app.models.metrics import METRIC_LABELS, compute_metrics, per_function_complexity
+from app.models.metrics import METRIC_GROUPS, METRIC_LABELS, compute_metrics, per_function_complexity
 from app.views.main_window import MainWindow
 
 # Kişi A'nın Logger'ı (#12) gelene kadar standart logging
@@ -39,9 +39,11 @@ class AnalysisController(QObject):
             return
 
         self.sample = sample
-        self.window.code_view.show_source(path, sample.code)
-        self.window.metrics_view.show_metrics(
-            [(METRIC_LABELS[k], v) for k, v in metrics.as_dict().items()], functions)
+        values = metrics.as_dict()
+        groups = [(group, [(METRIC_LABELS[k], values[k]) for k in keys]) for group, keys in METRIC_GROUPS.items()]
+        self.window.set_current_file(path)
+        self.window.code_view.show_source(sample.code)
+        self.window.metrics_view.show_metrics(values, groups, functions)
         self.refresh_graph()
 
         elapsed = time.perf_counter() - start
