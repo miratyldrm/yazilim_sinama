@@ -1,4 +1,4 @@
-# Kişi A: Hafta 1–2 notları
+# Kişi A: Hafta 1–4 notları
 
 ## Ortam (Hafta 1)
 
@@ -62,6 +62,33 @@ r.compiled, r.passed, r.failed, r.line_coverage, r.branch_coverage, r.duration
 Çıkarımlar:
 - Bir çalıştırma ~0.8 sn, çoğu süreç başlatma maliyeti. RL'de adım başına tam çalıştırma pahalı olacak; Hafta 6'da coverage'ı süreç içinde (`coverage.Coverage` API) ölçmek veya paralel çalıştırmak düşünülmeli.
 - HumanEval problemlerinin üçte birinde dal yok; ödülde dal kapsamı `None` ise yalnızca satır kapsamı kullanılmalı.
+
+## ConfigManager ve Logger (Hafta 3)
+
+`app/core/config.py` → `ConfigManager` (Singleton, thread-safe). Varsayılanlar `DEFAULTS` içinde; proje kökündeki isteğe bağlı `config.json` yalnızca değişen anahtarları içerir:
+
+```json
+{"runner": {"timeout": 60}, "logging": {"level": "DEBUG"}}
+```
+
+```python
+from app.core.config import ConfigManager
+cfg = ConfigManager()
+cfg.get("runner.timeout"); cfg.path("paths.runs_dir"); cfg.set("runner.timeout", 10); cfg.save()
+```
+
+| Anahtar | Varsayılan | Açıklama |
+|---|---|---|
+| `paths.data_dir`, `paths.runs_dir`, `paths.logs_dir` | `data/processed`, `runs`, `logs` | proje köküne göre |
+| `runner.timeout` | 30 | bir çalıştırmanın üst sınırı (sn) |
+| `runner.python` | `null` | `null`: uygulamanın yorumlayıcısı |
+| `runner.branch` | `true` | dal kapsamı |
+| `runner.keep_workdir` | `false` | geçici klasör silinmesin |
+| `logging.level`, `logging.file` | `INFO`, `app.log` | |
+
+`app/core/logger.py` → `Logger` (Singleton): `app` logger'ına konsol + dönen dosya (`logs/app.log`, 1 MB × 3) handler'ı bir kez eklenir. `get_logger(__name__)` ya da doğrudan `logging.getLogger(__name__)` kullanan tüm `app.*` modülleri aynı çıktıya yazar. `app/main.py`'deki `basicConfig` ve controller'daki geçici logging bununla değiştirildi.
+
+TestRunner taslağı: parametre verilmezse `runner.*` ayarlarını kullanır, her çalıştırmayı loglar.
 
 ## Açık konular
 - 67_Python_Code_Small dosyalarının kaynağı.

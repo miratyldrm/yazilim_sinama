@@ -1,18 +1,17 @@
 """Dosya seçimi -> model hesapları -> ekran güncellemesi (US1, US2)."""
 from __future__ import annotations
 
-import logging
 import time
 
 from PySide6.QtCore import QObject
 
+from app.core.logger import get_logger
 from app.models.call_graph import build_call_graph, graph_summary
 from app.models.data_loader import CodeSample, load_source_file
 from app.models.metrics import METRIC_GROUPS, METRIC_LABELS, compute_metrics, per_function_complexity
 from app.views.main_window import MainWindow
 
-# Kişi A'nın Logger'ı (#12) gelene kadar standart logging
-log = logging.getLogger(__name__)
+log = get_logger(__name__)
 
 
 class AnalysisController(QObject):
