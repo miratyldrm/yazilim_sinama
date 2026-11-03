@@ -1,4 +1,4 @@
-# Kişi A: Hafta 1–4 notları
+# Kişi A: Hafta 1–5 notları
 
 ## Ortam (Hafta 1)
 
@@ -109,6 +109,51 @@ TestRunner taslağı: parametre verilmezse `runner.*` ayarlarını kullanır, he
 
 Ön deneme tekrarlandı (HumanEval ilk 20): sonuçlar Hafta 2 ile aynı (veri setinin testleri %100 satır / %98.7 dal, yalnızca import %32.9 satır), ort. süre ~0.85 sn.
 
+## Mutation score, test süresi, derleme oranı (Hafta 5, US5)
+
+mutmut 3.x Windows'ta çalışmıyor (fork kullanıyor, WSL istiyor); cosmic-ray ise her ölçüm için oturum veritabanı ve ayar dosyası istiyor, RL'de adım başına kullanmak ağır. Bu yüzden mutmut'un temel operatörleri `app/models/mutation.py` içinde `ast` ile uygulandı, mutantlar TestRunner'ın geçici klasöründe ayrı pytest süreçlerinde (paralel) çalıştırılıyor.
+
+| Operatör | Örnek |
+|---|---|
+| `binop` | `+`↔`-`, `*`↔`/`, `//`,`%`→`/`, `**`→`*`, `+=`→`-=` |
+| `compare` | `<`↔`<=`, `>`↔`>=`, `==`↔`!=`, `is`↔`is not`, `in`↔`not in` |
+| `boolop`, `not` | `and`↔`or`, `not x`→`x` |
+| `number`, `bool`, `string` | `n`→`n+1`, `True`↔`False`, `'a'`→`'XXaXX'` (docstring hariç) |
+| `return`, `loop` | `return x`→`return None`, `break`↔`continue` |
+
+Tip ipuçları ve dekoratörler değiştirilmez.
+
+```python
+r = TestRunner(mutation=True, max_mutants=30).run(source, tests)
+r.mutation_score, r.mutants_killed, r.mutants_total, r.mutation_duration
+r.mutants  # [Mutant(id, line, operator, original, replacement, status, duration)]
+```
+
+- Durumlar: `killed`, `timeout` (öldürülmüş sayılır), `survived`, `no_coverage` (testlerin hiç çalıştırmadığı satırdaki mutant; çalıştırılmadan survived sayılır, zaman kazandırır).
+- Skor = (killed + timeout) / toplam × 100. Hiç geçen test yoksa ölçülmez (`None`); kalan testler mutant çalıştırmalarında `--deselect` ile dışarıda bırakılır.
+- Mutant zaman aşımı: varsayılan temel çalıştırmanın 3 katı + 2 sn (sonsuz döngü mutantları için).
+- `test_time`: JUnit'ten testlerin kendi süresi; `duration` süreç başlatma ve coverage dahil toplam süre.
+- Derleme oranı tek çalıştırmada `compiled` (0/1); toplu ölçümde `aggregate(results)["compile_rate"]`. `aggregate` aynı zamanda ort. geçme oranı, kapsam, mutation score ve süreleri verir (US4/US5 ekranı için).
+
+| Anahtar | Varsayılan | Açıklama |
+|---|---|---|
+| `mutation.enabled` | `false` | TestRunner her çalıştırmada mutation ölçsün mü |
+| `mutation.max_mutants` | 30 | çalıştırma başına üst sınır (seed'li, tekrarlanabilir seçim); `null`: hepsi |
+| `mutation.timeout` | `null` | mutant başına sn; `null`: otomatik |
+| `mutation.workers` | `null` | paralel süreç; `null`: işlemci sayısı |
+| `mutation.seed` | 0 | |
+
+Ön deneme: `python scripts/pytest_coverage_trial.py --limit 20 --mutation` (HumanEval ilk 20, sınır yok):
+
+| Testler | Derleme | Ort. satır | Ort. mutation score | Ort. mutation süresi | Ort. test süresi |
+|---|---|---|---|---|---|
+| Veri setinin testleri | 100% | 100.0% | 92.6% | 1.0 sn | 1.6 ms |
+| Yalnızca import | 100% | 32.9% | 0.0% | ~0 sn (hepsi `no_coverage`) | 1.7 ms |
+
+Çıkarımlar:
+- %100 satır kapsamı yüksek mutation score anlamına gelmiyor (`humaneval_19`: %100 satır, %13 mutation). Ödülde kapsamın yanında mutation score da olmalı.
+- Testlerin kendi süresi milisaniye düzeyinde; çalıştırma süresinin neredeyse tamamı süreç başlatma. Mutation, problem başına ~1 sn ekliyor; RL eğitiminde her adımda değil, bölüm sonunda ölçülmeli.
+
 ## Açık konular
 - 67_Python_Code_Small dosyalarının kaynağı.
-- mutmut 2.5 Windows'ta kısıtlı çalışabilir; Hafta 5'te denenecek, olmazsa cosmic-ray.
+- `requirements.txt`'teki `cosmic-ray` artık kullanılmıyor; Kişi B ile konuşulup kaldırılabilir.

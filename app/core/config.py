@@ -33,6 +33,13 @@ DEFAULTS: dict[str, Any] = {
         "branch": True,         # dal kapsamı ölçülsün mü
         "keep_workdir": False,  # hata ayıklama için geçici klasör silinmesin
     },
+    "mutation": {
+        "enabled": False,       # her çalıştırmada mutation score ölçülsün mü (yavaş)
+        "max_mutants": 30,      # çalıştırma başına üst sınır; None: hepsi
+        "timeout": None,        # mutant başına (sn); None: temel çalıştırmanın 3 katı + 2
+        "workers": None,        # paralel pytest süreci; None: işlemci sayısı
+        "seed": 0,              # max_mutants aşılınca seçim için
+    },
     "logging": {
         "level": "INFO",
         "file": "app.log",      # logs_dir altında
