@@ -16,13 +16,16 @@ pip install -r requirements.txt --extra-index-url https://download.pytorch.org/w
 ```powershell
 python -m app.main        # arayüz
 pytest                    # testler
+python scripts/prepare_datasets.py                       # veri setleri -> data/processed
+python scripts/train_dqn.py --dataset TestGenEvalLite    # RL ajanı -> runs/models
 ```
 
 ## Klasör Yapısı (MVC)
 
 ```
 app/
-  models/       # iş mantığı: call_graph (US1), metrics (US2), data_loader, test_runner, rl
+  models/       # iş mantığı: call_graph (US1), metrics (US2), data_loader, test_runner, mutation
+    rl/         # RL: ortam (TestGenEnv), sandbox, girdi stratejileri, DQN ajanı (US3)
   views/        # PySide6 ekranları
   controllers/  # view <-> model bağlantısı, QThread işçileri
   core/         # Singleton ConfigManager, Logger

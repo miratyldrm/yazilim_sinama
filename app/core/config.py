@@ -26,6 +26,7 @@ DEFAULTS: dict[str, Any] = {
         "data_dir": "data/processed",
         "runs_dir": "runs",
         "logs_dir": "logs",
+        "models_dir": "runs/models",    # eğitilmiş RL ajanları
     },
     "runner": {
         "timeout": 30.0,        # bir pytest + coverage çalıştırması için üst sınır (sn)
@@ -39,6 +40,22 @@ DEFAULTS: dict[str, Any] = {
         "timeout": None,        # mutant başına (sn); None: temel çalıştırmanın 3 katı + 2
         "workers": None,        # paralel pytest süreci; None: işlemci sayısı
         "seed": 0,              # max_mutants aşılınca seçim için
+    },
+    "rl": {
+        "max_steps": 20,                # bölüm başına en fazla test denemesi
+        "patience": 8,                  # art arda bu kadar kazançsız adımda bölüm kesilir
+        "call_timeout": 2.0,            # sandbox'ta tek fonksiyon çağrısı (sn)
+        "seed": 0,
+        "total_timesteps": 20_000,      # DQN eğitim adımı
+        "learning_rate": 5e-4,
+        "gamma": 0.95,
+        "buffer_size": 50_000,
+        "batch_size": 64,
+        "learning_starts": 500,
+        "target_update_interval": 500,
+        "exploration_fraction": 0.4,    # epsilon'un 1.0'dan final değerine indiği eğitim oranı
+        "exploration_final_eps": 0.05,
+        "net_arch": [64, 64],
     },
     "logging": {
         "level": "INFO",

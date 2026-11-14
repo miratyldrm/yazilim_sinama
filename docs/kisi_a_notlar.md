@@ -1,4 +1,4 @@
-# Kişi A: Hafta 1–5 notları
+# Kişi A: Hafta 1–6 notları
 
 ## Ortam (Hafta 1)
 
@@ -154,6 +154,105 @@ r.mutants  # [Mutant(id, line, operator, original, replacement, status, duration
 - %100 satır kapsamı yüksek mutation score anlamına gelmiyor (`humaneval_19`: %100 satır, %13 mutation). Ödülde kapsamın yanında mutation score da olmalı.
 - Testlerin kendi süresi milisaniye düzeyinde; çalıştırma süresinin neredeyse tamamı süreç başlatma. Mutation, problem başına ~1 sn ekliyor; RL eğitiminde her adımda değil, bölüm sonunda ölçülmeli.
 
+## RL ortamı ve ilk DQN eğitimi (Hafta 6, US3)
+
+Kod `app/models/rl/` altında:
+
+| Dosya | İçerik |
+|---|---|
+| `inputs.py` | Fonksiyon imzası analizi (`analyze`), koddaki sabitler, stratejiye göre argüman üretimi (`make_args`) |
+| `sandbox.py`, `sandbox_worker.py` | Test edilen modülü kalıcı bir alt süreçte yükler, çağrıları coverage.py altında çalıştırır |
+| `env.py` | `TestGenEnv` (Gymnasium): `reset`, `step`, ödül; üretilen testlerin pytest dosyası (`tests_code()`) |
+| `agent.py` | `train_dqn` (Stable-Baselines3 DQN), `load_agent`, `run_episode`, `evaluate`, `summarize` |
+
+### Ortam
+
+- **Bölüm:** bir kod örneği için test paketi oluşturmak. Başlangıç kapsamı yalnızca `import` ile çalışan satırlar.
+- **Eylem (11, ayrık):** ajan değer değil *girdi stratejisi* seçer; değer, parametrenin türüne göre üretilir.
+
+| Strateji | int örneği | Diğer türler |
+|---|---|---|
+| `doctest` | docstring'deki `>>> f(...)` örneği | yoksa `small` |
+| `zero`, `one` | 0, 1 | `""`, `[]`, `None` (Optional); tek karakter, tek elemanlı liste |
+| `small`, `negative`, `large` | 2–10, −1…−10, 50–2000 | kısa / beklenmeyen karakterli / uzun metin ve listeler |
+| `literal`, `boundary` | koddaki sabit; sabit ± 1 | koddaki metin sabitleri; bir karakter eksiği / fazlası |
+| `special` | kare, asal, küp | palindrom, tekrarlı karakter; tekrarlı ve sıralı liste |
+| `mixed` | her parametreye ayrı rastgele strateji | |
+| `mutate` | kapsam kazandıran önceki girdinin küçük değişimi (±1, eleman sil/ekle, ters çevir) | |
+
+- **Parametre türü** sırasıyla tip ipucu → docstring örneği → varsayılan değer → parametre adı (`n`, `text`, `lst`…) ile bulunur. Hiçbiri yoksa int denenir, `TypeError`/`AttributeError` geldikçe str → list → float'a geçilir. (HumanEval'de 205 parametrenin 140'ında tip ipucu yok.)
+- **Hedef fonksiyon:** `entry_point` varsa o, yoksa modül seviyesindeki `_` ile başlamayan fonksiyonlar; her adımda en çok eksik satırı olan seçilir. Sınıf metotları şimdilik hedef değil.
+- **Adım:** fonksiyon çağrılır; yeni satır veya dal kapsıyorsa dönüş değeriyle (ya da istisnasıyla) birlikte pakete test olarak eklenir (regresyon testi: `assert f(2) == 4`, `pytest.approx`, `pytest.raises`). Kapsam eklemeyen çağrı teste dönüşmez; paket küçük kalır.
+- **Gözlem (48 değer, 0–1):** satır/dal kapsamı, kalan adım, son adımın sonucu, hedef fonksiyonun parametre türleri ve büyüklüğü, koddaki sabit sayısı, strateji başına kullanım sayısı ve bu bölümdeki başarı oranı. Kod metni gözlemde yok; ajan görmediği kodlarda da çalışır.
+- **Ödül (ilk hali):** Δsatır kapsamı + Δdal kapsamı (0–1) − 0.01 adım maliyeti.
+- **Bitiş:** tam kapsam (`terminated`); 20 adım veya art arda 8 kazançsız adım (`truncated`).
+
+```python
+from app.models.rl.env import TestGenEnv
+from app.models.rl.agent import train_dqn, as_policy, run_episode
+
+result = train_dqn(samples, total_timesteps=20_000, save_path="runs/models/dqn",
+                   on_episode=lambda log: ..., should_stop=lambda: False)   # arayüz için (#19)
+env = TestGenEnv(samples)
+log = run_episode(env, as_policy(result.model), sample)   # log.line_coverage, log.tests
+print(env.tests_code())
+```
+
+### Sandbox
+
+Hafta 2'deki çıkarım doğrulandı: RL adımı için süreç başlatmak fazla pahalı. Modül bir kez alt sürece yüklenir, her çağrı coverage API'si ile ölçülür.
+
+| | TestRunner (yeni süreç) | Sandbox |
+|---|---|---|
+| Bir ölçüm | ~0.85 sn | ~0.2 ms (küçük modül), ~1–4 ms (3000 satırlık modül) |
+
+- Kapsam tanımı TestRunner ile aynı (coverage JSON raporundaki satırlar ve dal yayları); `tests/test_rl_env.py` aynı testlerin iki yolla aynı kapsamı verdiğini doğrular.
+- Sonsuz döngü: çağrı `rl.call_timeout` (2 sn) içinde dönmezse süreç öldürülür, sonraki istekte modül yeniden yüklenir. Kapsam birikimini ortam tuttuğu için kaybolmaz.
+- Test edilen kodun `print` çıktısı yutulur; süreç geçici bir klasörde çalışır.
+- Güvenlik: `os`, `shutil`, `subprocess`, `pathlib`… modüllerinden gelen bir adı ya da `open`/`eval`/`exec`'i (doğrudan veya modül içindeki başka bir fonksiyon üzerinden) kullanan fonksiyonlar rastgele girdiyle çağrılmaz. Bu bir ad taramasıdır, tam yalıtım değildir.
+- Örnek başına modül bir kez import edilir, sonraki bölümlerde yalnızca kapsam sıfırlanır (modül seviyesindeki değişkenler sıfırlanmaz).
+
+### Hangi örnekler çalıştırılabiliyor
+
+TestGenEval örnekleri gerçek depolara bağlı (`standalone=False`). Kod dosyası tek başına import edilmeye çalışılıyor; kurulu paketlerle (sympy torch ile geliyor) import edilebilen ve çağrılabilir fonksiyonu olanlar kullanılıyor:
+
+| Veri seti | Örnek | Kullanılabilir | Neden |
+|---|---|---|---|
+| HumanEval | 164 | 163 | `humaneval_160` `eval` kullandığı için çağrılmıyor |
+| TestGenEvalLite | 175 | **18** (16 sympy, 2 pytest) | kurulu olmayan paketler (62 django; scipy, astroid…), göreli import, sympy sürüm uyumsuzluğu ya da yalnızca sınıf içeren modül |
+
+### İlk DQN eğitimi
+
+`python scripts/train_dqn.py --dataset TestGenEvalLite --eval-dataset HumanEval` (20 000 adım, 1403 bölüm, 55 sn; `rl.*` varsayılanları). Örnek başına bir bölüm:
+
+| Veri seti | Politika | Satır | Dal | Tam kapsanan | Test | Adım |
+|---|---|---|---|---|---|---|
+| TestGenEvalLite (eğitim, 18) | yalnızca import | 26.0% | – | 0 | 0 | – |
+| | rastgele | 33.1% | 7.0% | 0 | 3.1 | 14.4 |
+| | DQN | 33.8% | 7.9% | 0 | 3.1 | 14.1 |
+| HumanEval (görülmedi, 163) | yalnızca import | 24.6% | – | 0 | 0 | – |
+| | rastgele | 93.8% | 85.2% | 134 | 1.7 | 4.4 |
+| | DQN | 92.8% | 82.4% | 126 | 1.4 | 4.2 |
+
+Çıkarımlar:
+- Hat uçtan uca çalışıyor (ortam → DQN → kayıt → test dosyası), ama bu ilk ajan rastgeleden ayırt edilemiyor: TestGenEvalLite'taki fark örnek başına tek bölümle gürültü düzeyinde, HumanEval'de rastgelenin gerisinde.
+- Ödül sinyali zayıf: 1700 satırlık bir modülde yeni kapsanan 5 satır +0.003 ödül, adım maliyeti 0.01. Bölüm ödüllerinin neredeyse tamamı adım maliyeti. Hafta 7'de ödül, başlangıçta eksik olan satırlara oranlanmalı.
+- HumanEval'de rastgele strateji ortalama 4.4 adımda %93.8'e ulaşıyor; ajanın kazanabileceği pay küçük (tam kapsanamayan 29 problem ve adım sayısı).
+
+| Anahtar | Varsayılan | Açıklama |
+|---|---|---|
+| `paths.models_dir` | `runs/models` | eğitilmiş ajanlar (`.zip`) |
+| `rl.max_steps`, `rl.patience` | 20, 8 | bölüm sınırları |
+| `rl.call_timeout` | 2.0 | sandbox'ta tek çağrı (sn) |
+| `rl.seed` | 0 | |
+| `rl.total_timesteps` | 20000 | |
+| `rl.learning_rate`, `rl.gamma` | 5e-4, 0.95 | |
+| `rl.buffer_size`, `rl.batch_size`, `rl.learning_starts`, `rl.target_update_interval` | 50000, 64, 500, 500 | |
+| `rl.exploration_fraction`, `rl.exploration_final_eps` | 0.4, 0.05 | epsilon 1.0'dan 0.05'e, eğitimin ilk %40'ında |
+| `rl.net_arch` | `[64, 64]` | Q ağı |
+
 ## Açık konular
+- **TestGenEval örneklerinin çoğu çalıştırılamıyor** (Lite'ta 18/175). django, scipy, scikit-learn kurulursa sayı artar ama veri setindeki kod belirli commit'lere ait; kurulu sürümle uyuşmayabilir. Hafta 8 ana deneyleri (US6) için ekipçe karar verilmeli: çalıştırılabilir alt küme mi, paket kurulumu mu.
+- Sınıf metotları hedef alınmıyor; yalnızca sınıf içeren modüller kullanılamıyor.
 - 67_Python_Code_Small dosyalarının kaynağı.
 - `requirements.txt`'teki `cosmic-ray` artık kullanılmıyor; Kişi B ile konuşulup kaldırılabilir.
