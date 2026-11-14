@@ -1,4 +1,4 @@
-# Kişi A: Hafta 1–6 notları
+# Kişi A: Hafta 1–7 notları
 
 ## Ortam (Hafta 1)
 
@@ -245,13 +245,78 @@ TestGenEval örnekleri gerçek depolara bağlı (`standalone=False`). Kod dosyas
 | `rl.max_steps`, `rl.patience` | 20, 8 | bölüm sınırları |
 | `rl.call_timeout` | 2.0 | sandbox'ta tek çağrı (sn) |
 | `rl.seed` | 0 | |
+| `rl.reward` | `coverage` | ödül ayarı (Hafta 7) |
 | `rl.total_timesteps` | 20000 | |
 | `rl.learning_rate`, `rl.gamma` | 5e-4, 0.95 | |
 | `rl.buffer_size`, `rl.batch_size`, `rl.learning_starts`, `rl.target_update_interval` | 50000, 64, 500, 500 | |
 | `rl.exploration_fraction`, `rl.exploration_final_eps` | 0.4, 0.05 | epsilon 1.0'dan 0.05'e, eğitimin ilk %40'ında |
 | `rl.net_arch` | `[64, 64]` | Q ağı |
 
+## Ödül fonksiyonu ayarı ve RL ile cover rate (Hafta 7, US3)
+
+### Ödül
+
+`app/models/rl/reward.py` → `RewardConfig`; ortam `TestGenEnv(reward=...)` ya da `rl.reward` ayarı ile hazır ayar adı, alan sözlüğü veya `RewardConfig` alır.
+
+```
+ödül = line_weight × satır_kazancı + branch_weight × dal_kazancı
+       − step_cost − (sonuca göre ceza) + (tam kapsamda full_bonus)
+```
+
+| Alan | Açıklama |
+|---|---|
+| `normalize` | kazancın ölçeği. `total`: yeni kapsanan / modüldeki tüm satırlar; `missing`: / bölüm başında eksik olanlar; `count`: yeni satır sayısı / `count_scale` (en çok 1) |
+| `line_weight`, `branch_weight` | satır ve dal kazancının ağırlığı |
+| `step_cost` | her adımda |
+| `no_gain_penalty`, `duplicate_penalty`, `error_penalty` | yeni kapsam yok / aynı girdi yeniden üretildi / zaman aşımı |
+| `full_bonus` | tam satır ve dal kapsamı |
+
+| Hazır ayar | İçerik |
+|---|---|
+| `coverage` (varsayılan) | Hafta 6'daki ödül: `total`, adım maliyeti 0.01 |
+| `missing` | `normalize="missing"` |
+| `count` | `normalize="count"` (10 satır = 1.0) |
+| `shaped` | `count` + cezalar (0.02 / 0.05 / 0.1) + tam kapsam bonusu 0.5 |
+| `branch` | `shaped`, satır 0.5 / dal 1.5 ağırlıklı |
+
+### Ayar deneyi (TestGenEvalLite)
+
+`python scripts/reward_tuning.py --dataset TestGenEvalLite`: her ayar için 3 farklı seed ile 20 000 adımlık DQN; ölçüm ödülden bağımsız (18 örnek × 5 bölüm ortalaması, sandbox kapsamı):
+
+| Ödül | Satır | Dal | 3 eğitimde en kötü / en iyi satır | Test | Adım |
+|---|---|---|---|---|---|
+| rastgele | 33.28% | 7.32% | – | 3.1 | 14.3 |
+| `coverage` | **33.64%** | **7.73%** | 33.56 / 33.75 | 3.1 | 14.2 |
+| `missing` | 33.54% | 7.71% | 33.40 / 33.64 | 3.1 | 14.3 |
+| `count` | 32.74% | 6.77% | 32.54 / 32.99 | 3.2 | 14.4 |
+| `shaped` | 32.81% | 6.83% | 32.59 / 33.15 | 3.2 | 14.3 |
+| `branch` | 32.75% | 6.80% | 32.49 / 33.09 | 3.1 | 14.2 |
+
+Çıkarımlar:
+- `coverage` ve `missing` üç eğitimin üçünde de rastgelenin üstünde, ama fark 0.3–0.4 puan. `count` tabanlı üç ayar üç eğitimde de rastgelenin altında kaldı; cezalar ve bonus yardımcı olmadı. Varsayılan `coverage` olarak bırakıldı.
+- Farkların küçük olmasının nedeni ödül değil, bu veri setinde eylemin etkisinin küçük olması. Her adımda aynı stratejiyi seçen 11 sabit politikanın satır kapsamı %32.5 (`zero`) ile %33.7 (`doctest`) arasında; rastgele strateji 200 adımda bile %35.8'de kalıyor. Sympy/pytest modüllerindeki fonksiyonlar ifade ve nesne bekliyor; int/str/list girdileriyle import'un (%26.0) üstüne çıkılabilen pay birkaç puan. Ajan bu tavana (en iyi sabit strateji) ulaşıyor.
+- Ödül ayarının etkisini görebilmek için stratejinin fark yarattığı küçük fonksiyonlardan oluşan bir geliştirme seti gerekli; HumanEval dış test olduğu için ayar seçiminde kullanılmadı.
+
+### RL ile cover rate
+
+`generate_tests(env, sample, policy)` bir bölüm oynatır, üretilen test dosyasını TestRunner ile (ayrı süreç, pytest + coverage.py) çalıştırır; raporlanan cover rate budur (`GenerationResult.run`). Yeniden çalıştırmada geçmeyen testler (dönüş değeri süreçten sürece değişen fonksiyonlar) paketten çıkarılır ve ölçüm tekrarlanır. Hiç test üretilemezse dosya yalnızca modülü import eder.
+
+`python scripts/rl_evaluate.py --model runs/models/dqn_TestGenEvalLite_coverage_s1.zip --dataset <veri seti> --random` (TestRunner ölçümü, örnek başına bir bölüm; çıktı `runs/rl_<veri_seti>.csv` ve `runs/generated/<veri_seti>/<politika>/test_*.py`):
+
+| Veri seti | Politika | Derleme | Geçen test | Satır | Dal | Tam kapsanan | Test | Adım | Çıkarılan test |
+|---|---|---|---|---|---|---|---|---|---|
+| TestGenEvalLite (eğitim, 18) | DQN | 100% | 100% | 33.7% | 8.0% | 0 | 3.2 | 14.6 | 4 |
+| | rastgele | 100% | 100% | 33.1% | 7.0% | 0 | 2.9 | 14.4 | 3 |
+| HumanEval (görülmedi, 163) | DQN | 100% | 100% | 91.9% | 80.6% | 124 | 1.5 | 4.3 | 0 |
+| | rastgele | 100% | 100% | 93.9% | 85.3% | 133 | 1.7 | 4.4 | 0 |
+
+- US3'ün ölçüm tarafı tamam: ajan eğitilebiliyor, ürettiği testler derleniyor ve geçiyor, satır ve dal kapsamı TestRunner ile raporlanıyor. Sandbox ve TestRunner kapsamları, çıkarılan testler dışında aynı.
+- **Ajan rastgele politikayı geçemiyor.** TestGenEvalLite'ta 0.6 puan önde (gürültü düzeyi), görmediği HumanEval'de 2 puan geride: sympy modüllerinde öğrendiği strateji sırası küçük fonksiyonlara taşınmıyor. Şartnamedeki "RL yakınsamıyor" riskinin gerçekleşmiş hali; Kişi B'nin baseline karşılaştırması (#21) bu tabloyla aynı sonucu verecektir.
+- Sonraki adım için seçenekler: eğitim setini büyütmek (TestGenEval'in çalıştırılabilir alt kümesi), eylemi daha etkili kılmak (hedef fonksiyon seçimini ajana bırakmak, modüldeki sınıfları ve nesneleri girdi olarak kullanmak).
+- `TestRunner`: test edilen kodun çıktısı konsol kodlamasında değilse sonuç okunamıyordu; `errors="replace"` eklendi.
+
 ## Açık konular
+- **RL ajanı rastgele üretimi geçemiyor** (Hafta 7 tablosu). Hafta 8 deneylerinden önce eğitim seti ve eylem uzayı gözden geçirilmeli.
 - **TestGenEval örneklerinin çoğu çalıştırılamıyor** (Lite'ta 18/175). django, scipy, scikit-learn kurulursa sayı artar ama veri setindeki kod belirli commit'lere ait; kurulu sürümle uyuşmayabilir. Hafta 8 ana deneyleri (US6) için ekipçe karar verilmeli: çalıştırılabilir alt küme mi, paket kurulumu mu.
 - Sınıf metotları hedef alınmıyor; yalnızca sınıf içeren modüller kullanılamıyor.
 - 67_Python_Code_Small dosyalarının kaynağı.

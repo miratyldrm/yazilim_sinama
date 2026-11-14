@@ -207,8 +207,9 @@ class TestRunner:
         ]
         start = time.perf_counter()
         try:
+            # errors="replace": test edilen kodun ciktisi konsol kodlamasinda olmayabilir
             proc = subprocess.run(cmd, cwd=workdir, env=_env(), capture_output=True, text=True,
-                                  timeout=self.timeout)
+                                  errors="replace", timeout=self.timeout)
             result.exit_code = proc.returncode
             result.message = (proc.stdout + proc.stderr)[-2000:]
             if proc.returncode == EXIT_NO_TESTS:

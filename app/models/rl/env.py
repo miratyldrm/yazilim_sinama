@@ -6,7 +6,7 @@ Bir bolum = bir kod ornegi icin test paketi olusturmak.
           secer, stratejiye gore arguman uretir ve fonksiyonu cagirir. Cagri yeni satir
           veya dal kapsiyorsa donus degeri (ya da istisna) ile birlikte pakete test olarak
           eklenir
-  odul    kapsam artisi - adim maliyeti (bkz. ``_reward``)
+  odul    kapsam artisi - adim maliyeti - cezalar (bkz. reward.py)
   bitis   tam kapsam (terminated); adim siniri veya art arda kazancsiz adimlar (truncated)
 
 Gozlem kod metnini degil sayisal ozetini tasir (kapsam, kalan adim, hedef fonksiyonun
@@ -25,6 +25,7 @@ import numpy as np
 from app.core.config import ConfigManager
 from app.core.logger import get_logger
 from app.models.data_loader import CodeSample
+from app.models.rl import reward as rw
 from app.models.rl.inputs import KINDS, STRATEGIES, Literals, Target, analyze, make_args
 from app.models.rl.sandbox import CallResult, Sandbox, SandboxError
 
@@ -33,7 +34,6 @@ log = get_logger(__name__)
 OUTCOMES = ("gain", "no_gain", "duplicate", "error")
 # Parametre turu yanlis secildiginde gelen istisnalar
 _TYPE_ERRORS = ("TypeError", "AttributeError")
-STEP_COST = 0.01
 
 
 @dataclass
@@ -70,13 +70,16 @@ class TestGenEnv(gym.Env):
 
     def __init__(self, samples: list[CodeSample], max_steps: int | None = None,
                  patience: int | None = None, seed: int | None = None,
-                 sandbox: Sandbox | None = None):
-        """Verilmeyen parametreler config'teki rl.* degerlerinden alinir."""
+                 sandbox: Sandbox | None = None,
+                 reward: rw.RewardConfig | str | dict | None = None):
+        """Verilmeyen parametreler config'teki rl.* degerlerinden alinir. ``reward``:
+        RewardConfig, hazir ayar adi (reward.PRESETS) veya alan sozlugu."""
         cfg = ConfigManager()
         self.samples = list(samples)
         self.max_steps = cfg.get("rl.max_steps") if max_steps is None else max_steps
         self.patience = cfg.get("rl.patience") if patience is None else patience
         self.sandbox = sandbox or Sandbox(cfg.get("rl.call_timeout"))
+        self.reward_config = rw.resolve(cfg.get("rl.reward") if reward is None else reward)
         self._rng = random.Random(cfg.get("rl.seed") if seed is None else seed)
         self._analysis: dict[str, tuple[list[Target], Literals]] = {}
         self._unusable: dict[str, str] = {}     # ornek kimligi -> neden
@@ -122,7 +125,7 @@ class TestGenEnv(gym.Env):
         args = make_args(target, strategy, self._rng, self._lits, previous)
         self._last_args[target.name] = args
 
-        before = (self.line_coverage, self.branch_coverage)
+        before = (len(self._lines), len(self._branches))
         outcome = self._execute(target, strategy, args)
         self._steps += 1
         self._used[action] += 1
@@ -212,6 +215,8 @@ class TestGenEnv(gym.Env):
         self._statements, self._all_branches = info.statements, info.branches
         self._lines, self._branches = set(info.executed_lines), set(info.executed_branches)
         self._base_line_coverage = 100.0 * len(self._lines) / len(self._statements) if self._statements else 100.0
+        self._missing_at_reset = (len(self._statements - self._lines),
+                                  len(self._all_branches - self._branches))
         return True
 
     def _execute(self, target: Target, strategy: str, args: tuple) -> str:
@@ -235,12 +240,11 @@ class TestGenEnv(gym.Env):
         self.tests.append(_to_test(target, args, strategy, result, len(new_lines), len(new_branches)))
         return "gain"
 
-    def _reward(self, before: tuple[float, float | None], outcome: str, terminated: bool) -> float:
-        """Satir ve dal kapsamindaki artis (0-1) eksi adim maliyeti."""
-        gain = (self.line_coverage - before[0]) / 100.0
-        if before[1] is not None:
-            gain += (self.branch_coverage - before[1]) / 100.0
-        return gain - STEP_COST
+    def _reward(self, before: tuple[int, int], outcome: str, terminated: bool) -> float:
+        lines = rw.Progress(len(self._lines) - before[0], len(self._statements), self._missing_at_reset[0])
+        branches = rw.Progress(len(self._branches) - before[1], len(self._all_branches),
+                               self._missing_at_reset[1])
+        return rw.compute(self.reward_config, lines, branches, outcome, terminated)
 
     def _missing(self, target: Target) -> int:
         return sum(1 for line in self._statements - self._lines
@@ -306,9 +310,10 @@ def _to_test(target: Target, args: tuple, strategy: str, result: CallResult,
 def render_tests(module_name: str, tests: list[GeneratedTest]) -> str:
     """Testleri pytest dosyasina cevirir. Beklenen deger, fonksiyonun uretim anindaki
     davranisidir (regresyon testi)."""
-    lines = ["import pytest"]
-    if tests:
-        lines += ["", f"from {module_name} import {', '.join(sorted({t.function for t in tests}))}"]
+    if not tests:
+        # Test yokken de modul import edilsin: kapsam "yalnizca import" degeri olarak olculur
+        return f"import {module_name}  # noqa: F401\n"
+    lines = ["import pytest", "", f"from {module_name} import {', '.join(sorted({t.function for t in tests}))}"]
     for i, t in enumerate(tests, 1):
         call = f"{t.function}({', '.join(repr(a) for a in t.args)})"
         lines += ["", "", f"def test_{t.function}_{i}():"]

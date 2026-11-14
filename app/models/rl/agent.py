@@ -3,6 +3,7 @@
     result = train_dqn(samples, total_timesteps=20_000)
     result.model.save(...)            # save_path verilirse kendiliginden kaydedilir
     log = run_episode(env, as_policy(result.model), sample)
+    gen = generate_tests(env, sample, as_policy(result.model))     # gen.run: TestRunner olcumu
 
 Arayuz (QThread) icin: ``on_episode`` her bolum sonunda EpisodeLog ile cagrilir,
 ``should_stop`` True dondurdugunde egitim o adimda kesilir.
@@ -19,7 +20,8 @@ import numpy as np
 from app.core.config import ConfigManager
 from app.core.logger import get_logger
 from app.models.data_loader import CodeSample
-from app.models.rl.env import EpisodeLog, TestGenEnv
+from app.models.rl.env import EpisodeLog, TestGenEnv, render_tests
+from app.models.test_runner import RunResult, TestRunner
 
 log = get_logger(__name__)
 
@@ -40,9 +42,9 @@ def train_dqn(samples: list[CodeSample], total_timesteps: int | None = None, see
               save_path: str | Path | None = None,
               on_episode: Callable[[EpisodeLog], None] | None = None,
               should_stop: Callable[[], bool] | None = None,
-              env: TestGenEnv | None = None, **dqn_kwargs) -> TrainResult:
+              env: TestGenEnv | None = None, reward=None, **dqn_kwargs) -> TrainResult:
     """Verilmeyen hiperparametreler config'teki rl.* degerlerinden alinir; ``dqn_kwargs``
-    dogrudan stable_baselines3.DQN'e gider."""
+    dogrudan stable_baselines3.DQN'e gider. ``reward``: bkz. TestGenEnv."""
     # torch'un yuklenmesi birkac saniye surer; yalnizca ihtiyac olunca import edilir
     from stable_baselines3 import DQN
     from stable_baselines3.common.callbacks import BaseCallback
@@ -51,7 +53,7 @@ def train_dqn(samples: list[CodeSample], total_timesteps: int | None = None, see
     seed = cfg.get("rl.seed") if seed is None else seed
     total_timesteps = cfg.get("rl.total_timesteps") if total_timesteps is None else total_timesteps
     own_env = env is None
-    env = env or TestGenEnv(samples, seed=seed)
+    env = env or TestGenEnv(samples, seed=seed, reward=reward)
     history: list[EpisodeLog] = []
 
     class _Episodes(BaseCallback):
@@ -150,3 +152,54 @@ def summarize(logs: list[EpisodeLog]) -> dict:
         "steps": mean([e.steps for e in logs]),
         "reward": mean([e.reward for e in logs]),
     }
+
+
+# ---------------------------------------------------------------- US3: cover rate
+
+@dataclass
+class GenerationResult:
+    sample_id: str
+    tests_code: str                 # pytest dosyasi
+    episode: EpisodeLog             # uretim sirasindaki (sandbox) olcum
+    run: RunResult                  # ayni testlerin TestRunner ile olcumu: raporlanan cover rate
+    dropped: int = 0                # yeniden calistirildiginda gecmedigi icin cikarilan test
+
+
+def generate_tests(env: TestGenEnv, sample: CodeSample, policy: Policy | None = None,
+                   seed: int | None = None, runner: TestRunner | None = None) -> GenerationResult:
+    """Bir ornek icin test uretir ve cover rate'i TestRunner ile olcer (US3).
+
+    Beklenen degerler uretim anindaki davranistan alindigi icin, surecten surece degisen
+    sonuclar (kume sirasi, rastgelelik) yeniden calistirmada kalabilir; kalan testler
+    paketten cikarilir ve olcum tekrarlanir.
+    """
+    runner = runner or TestRunner()
+    episode = run_episode(env, policy, sample, seed)
+    tests, module = list(env.tests), env.module_name
+    code = render_tests(module, tests)
+    run = runner.run(sample.code, code, module)
+    broken = {c.name for c in run.test_cases if c.outcome in ("failed", "error")}
+    kept = [t for i, t in enumerate(tests, 1) if f"test_{t.function}_{i}" not in broken]
+    if broken and len(kept) < len(tests):
+        code = render_tests(module, kept)
+        run = runner.run(sample.code, code, module)
+    return GenerationResult(sample.id, code, episode, run, dropped=len(tests) - len(kept))
+
+
+def generate_for_dataset(env: TestGenEnv, samples: list[CodeSample], policy: Policy | None = None,
+                         seed: int = 0, runner: TestRunner | None = None,
+                         on_result: Callable[[GenerationResult], None] | None = None,
+                         ) -> list[GenerationResult]:
+    """Her kullanilabilir ornek icin ``generate_tests``; toplu ozet icin
+    ``test_runner.aggregate([g.run for g in results])``."""
+    runner = runner or TestRunner()
+    results = []
+    for i, sample in enumerate(samples):
+        try:
+            result = generate_tests(env, sample, policy, seed + i, runner)
+        except ValueError:
+            continue
+        results.append(result)
+        if on_result:
+            on_result(result)
+    return results

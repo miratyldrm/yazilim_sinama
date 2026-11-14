@@ -222,4 +222,4 @@ def test_render_tests():
     assert "    with pytest.raises(Exception):\n        g(1)" in code
     assert "    assert type(g(2)).__name__ == 'Thing'" in code
     assert code.count("def test_") == 6
-    assert render_tests("mod", []) == "import pytest\n"
+    assert render_tests("mod", []) == "import mod  # noqa: F401\n"

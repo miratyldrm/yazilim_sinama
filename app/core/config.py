@@ -46,6 +46,7 @@ DEFAULTS: dict[str, Any] = {
         "patience": 8,                  # art arda bu kadar kazançsız adımda bölüm kesilir
         "call_timeout": 2.0,            # sandbox'ta tek fonksiyon çağrısı (sn)
         "seed": 0,
+        "reward": "coverage",           # hazır ayar adı (app/models/rl/reward.py) veya alan sözlüğü
         "total_timesteps": 20_000,      # DQN eğitim adımı
         "learning_rate": 5e-4,
         "gamma": 0.95,
