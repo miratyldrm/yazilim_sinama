@@ -13,15 +13,9 @@ from PySide6.QtWidgets import (
 from app.views.code_view import CodeView
 from app.views.graph_view import GraphView
 from app.views.metrics_view import MetricsView
+from app.views.results_view import ResultsView
 from app.views.training_view import TrainingView
 from app.views.widgets import MUTED, PRIMARY
-
-
-def _placeholder(text: str) -> QLabel:
-    label = QLabel(f"{text}\n\nYakında (Kişi A'nın RL ve ölçüm modülleri bağlanınca).")
-    label.setStyleSheet(f"color: {MUTED}; font-size: 14px;")
-    label.setWordWrap(True)
-    return label
 
 
 def _dropped_py_file(event: QDragEnterEvent | QDropEvent) -> str | None:
@@ -45,6 +39,7 @@ class MainWindow(QMainWindow):
         self.graph_view = GraphView()
         self.metrics_view = MetricsView()
         self.training_view = TrainingView()
+        self.results_view = ResultsView()
 
         self.stack = QStackedWidget()
         self.menu = QListWidget()
@@ -56,8 +51,7 @@ class MainWindow(QMainWindow):
             ("Çağrı Grafiği", QStyle.SP_DriveNetIcon, self.graph_view),
             ("Metrikler", QStyle.SP_FileDialogDetailedView, self.metrics_view),
             ("RL Eğitimi", QStyle.SP_MediaPlay, self.training_view),
-            ("Sonuçlar", QStyle.SP_DialogApplyButton,
-             _placeholder("Cover rate, mutation score ve rapor ekranları (#16, #17, #24)")),
+            ("Sonuçlar", QStyle.SP_DialogApplyButton, self.results_view),
         ]:
             self.menu.addItem(QListWidgetItem(style.standardIcon(icon), name))
             self.stack.addWidget(page)
