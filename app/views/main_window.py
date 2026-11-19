@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 from app.views.code_view import CodeView
 from app.views.graph_view import GraphView
 from app.views.metrics_view import MetricsView
+from app.views.training_view import TrainingView
 from app.views.widgets import MUTED, PRIMARY
 
 
@@ -43,6 +44,7 @@ class MainWindow(QMainWindow):
         self.code_view.open_requested.connect(self.ask_open_file)
         self.graph_view = GraphView()
         self.metrics_view = MetricsView()
+        self.training_view = TrainingView()
 
         self.stack = QStackedWidget()
         self.menu = QListWidget()
@@ -53,7 +55,7 @@ class MainWindow(QMainWindow):
             ("Kaynak Kod", QStyle.SP_FileIcon, self.code_view),
             ("Çağrı Grafiği", QStyle.SP_DriveNetIcon, self.graph_view),
             ("Metrikler", QStyle.SP_FileDialogDetailedView, self.metrics_view),
-            ("RL Eğitimi", QStyle.SP_MediaPlay, _placeholder("RL eğitimi ekranı (#19)")),
+            ("RL Eğitimi", QStyle.SP_MediaPlay, self.training_view),
             ("Sonuçlar", QStyle.SP_DialogApplyButton,
              _placeholder("Cover rate, mutation score ve rapor ekranları (#16, #17, #24)")),
         ]:

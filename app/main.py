@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QApplication
 from qt_material import apply_stylesheet
 
 from app.controllers.analysis_controller import AnalysisController
+from app.controllers.training_controller import TrainingController
 from app.core.logger import get_logger
 from app.views.main_window import MainWindow
 
@@ -18,6 +19,7 @@ def main() -> int:
 
     window = MainWindow()
     controller = AnalysisController(window)  # noqa: F841  (pencere kapanana kadar yaşar)
+    training = TrainingController(window)  # noqa: F841
     window.show()
     if len(sys.argv) > 1:
         window.file_selected.emit(sys.argv[1])
