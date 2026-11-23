@@ -137,6 +137,19 @@ def evaluate(env: TestGenEnv, samples: list[CodeSample], policy: Policy | None =
     return logs
 
 
+def usable_samples(env: TestGenEnv, samples: list[CodeSample]) -> list[CodeSample]:
+    """Sandbox'a yuklenebilen ve cagrilabilir fonksiyonu olan ornekler (US6 alt kumesi).
+    Elenenlerin nedeni ``env.unusable`` icinde kalir."""
+    usable = []
+    for sample in samples:
+        try:
+            env.reset(options={"sample": sample})
+        except ValueError:
+            continue
+        usable.append(sample)
+    return usable
+
+
 def summarize(logs: list[EpisodeLog]) -> dict:
     """Bolumlerin ortalamasi: kapsam (0-100), test ve adim sayisi, odul."""
     def mean(values: list[float]) -> float | None:

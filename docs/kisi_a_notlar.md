@@ -1,4 +1,4 @@
-# Kişi A: Hafta 1–7 notları
+# Kişi A: Hafta 1–8 notları
 
 ## Ortam (Hafta 1)
 
@@ -315,9 +315,52 @@ TestGenEval örnekleri gerçek depolara bağlı (`standalone=False`). Kod dosyas
 - Sonraki adım için seçenekler: eğitim setini büyütmek (TestGenEval'in çalıştırılabilir alt kümesi), eylemi daha etkili kılmak (hedef fonksiyon seçimini ajana bırakmak, modüldeki sınıfları ve nesneleri girdi olarak kullanmak).
 - `TestRunner`: test edilen kodun çıktısı konsol kodlamasında değilse sonuç okunamıyordu; `errors="replace"` eklendi.
 
+## Ana deneyler: TestGenEval (Hafta 8, US6)
+
+### Hangi örnekler
+
+Çalıştırılabilir alt küme kullanıldı, paket kurulmadı. django, scipy, pvlib… kurulsa bile veri setindeki kod belirli commit'lere ait ve kurulu sürümle uyuşmayabilir. Ayrıca en büyük kayıp paket değil: 412 örnek yalnızca sınıf içeriyor. Bu paketler PyInstaller ile paketlenecek .exe'yi de büyütürdü.
+
+`agent.usable_samples(env, samples)`: sandbox'a yüklenebilen ve çağrılabilir fonksiyonu olan örnekler. Elenme nedenleri `env.unusable` içinde kalır.
+
+| | Örnek |
+|---|---|
+| TestGenEval | 1420 |
+| Kullanılabilir | **101** (sympy 53, pytest 14, django 8, matplotlib 8, pvlib 7, sphinx 5, astropy 2, sqlfluff 2, seaborn 1, astroid 1) |
+| Geliştirme (eğitim) | 28: `dev` split'i + ödül ayarında kullanılan TestGenEvalLite örnekleri (Lite, TestGenEval'in alt kümesi) |
+| Test (ölçüm) | 73: kalanlar; eğitimde ve ödül ayarında hiç görülmedi |
+
+| Elenme nedeni | Örnek |
+|---|---|
+| çağrılabilir modül fonksiyonu yok (yalnızca sınıf) | 412 |
+| django kurulu değil | 259 |
+| göreli import | 139 |
+| scipy / pvlib / docutils / pydicom / astroid… kurulu değil | 100 / 57 / 49 / 49 / 22 … |
+| sympy sürüm uyumsuzluğu (`sympy.core.compatibility`) | 33 |
+
+### Deney
+
+`python scripts/experiments.py` (3 seed × 20 000 adımlık DQN, `coverage` ödülü, mutation açık; ~6.5 saat). Her seed için ajan geliştirme setinde eğitilir. Ajan ve rastgele üretim aynı seed ile test setinde birer bölüm oynar. Üretilen testler TestRunner ile (pytest + coverage.py + mutation, en çok 30 mutant) ölçülür.
+
+Çıktı: `runs/experiments/usable_TestGenEval.json`, `TestGenEval_runs.csv` (örnek × politika × seed), `TestGenEval_summary.csv` (politika başına, seed'ler arası std ile; rapor ekranı #24 bunu okuyabilir), `runs/models/dqn_TestGenEval_s<seed>.zip`.
+
+| Politika (73 test örneği) | Derleme | Geçen test | Satır | Dal | Mutation | Tam kapsanan | Test | Adım |
+|---|---|---|---|---|---|---|---|---|
+| yalnızca import | 100% | – | 23.9% | 0.6% | – | 0 | 0 | – |
+| rastgele (3 seed) | 100% | 100% | 32.0% ± 0.08 | 10.2% ± 0.16 | 4.3% ± 0.35 | 3 | 3.4 | 13.4 |
+| DQN (3 seed) | 100% | 100% | 32.0% ± 0.30 | 10.0% ± 0.36 | 4.3% ± 0.29 | 3 | 3.2 | 12.9 |
+
+Depo bazında satır kapsamı (import → rastgele / DQN): django 31.2 → 49.6 / 49.6, pytest 35.6 → 38.3 / 38.2, sympy 20.8 → 29.6 / 29.6, matplotlib 20.2 → 26.8 / 26.7, sphinx 17.3 → 22.1 / 22.1, astropy 18.4 → 23.2 / 23.3.
+
+Çıkarımlar:
+- US6'nın ölçüm tarafı tamam: görülmemiş 73 gerçek proje modülünde üretilen testlerin tamamı derleniyor ve geçiyor. Satır kapsamı import'a göre +8.1 puan, dal kapsamı +9.5 puan artıyor. Yeniden çalıştırmada geçmediği için 7 test (438 üretimde) çıkarıldı; zaman aşımı yok.
+- **DQN ile rastgele üretim arasında fark yok** (32.0% / 32.0%). Örnek × seed bazında DQN 20 durumda önde, 43 durumda geride, 156 durumda eşit. Ajan aynı kapsama biraz daha az adım (12.9 / 13.4) ve testle (3.2 / 3.4) ulaşıyor. Hafta 7'deki sonuçla tutarlı: bu modüllerde girdi stratejisi seçimi kapsamı belirleyen etken değil.
+- Mutation score düşük (%4.3). Testler regresyon testi (dönüş değerini sabitliyor) ve modüllerin yalnızca küçük bir kısmını çalıştırıyor. Rastgele seçilen 30 mutantın çoğu `no_coverage`.
+- Süre: üretim ve ölçüm örnek başına ~1.5 sn. Mutation ise büyük modüllerde örnek başına ortalama 45 sn sürüyor (her mutant ayrı süreçte sympy/django'yu yeniden import ediyor). Deney süresinin neredeyse tamamı mutation.
+
 ## Açık konular
-- **RL ajanı rastgele üretimi geçemiyor** (Hafta 7 tablosu). Hafta 8 deneylerinden önce eğitim seti ve eylem uzayı gözden geçirilmeli.
-- **TestGenEval örneklerinin çoğu çalıştırılamıyor** (Lite'ta 18/175). django, scipy, scikit-learn kurulursa sayı artar ama veri setindeki kod belirli commit'lere ait; kurulu sürümle uyuşmayabilir. Hafta 8 ana deneyleri (US6) için ekipçe karar verilmeli: çalıştırılabilir alt küme mi, paket kurulumu mu.
-- Sınıf metotları hedef alınmıyor; yalnızca sınıf içeren modüller kullanılamıyor.
+- **RL ajanı rastgele üretimi geçemiyor** (Hafta 7 ve Hafta 8 tabloları). Final raporda risk olarak yazılmalı. Kalan sürede iyileştirme yapılacaksa en büyük kazanç sınıf desteğinde (aşağıda).
+- TestGenEval'de çalıştırılabilir alt küme (101/1420) kullanıldı (Hafta 8). Kapsam dışı kalanların nedenleri `runs/experiments/usable_TestGenEval.json` içinde.
+- Sınıf metotları hedef alınmıyor; yalnızca sınıf içeren 412 TestGenEval örneği bu yüzden kullanılamıyor.
 - 67_Python_Code_Small dosyalarının kaynağı.
 - `requirements.txt`'teki `cosmic-ray` artık kullanılmıyor; Kişi B ile konuşulup kaldırılabilir.

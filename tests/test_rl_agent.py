@@ -1,7 +1,8 @@
 import pytest
 
 from app.models.data_loader import CodeSample
-from app.models.rl.agent import as_policy, evaluate, load_agent, run_episode, summarize, train_dqn
+from app.models.rl.agent import (as_policy, evaluate, load_agent, run_episode, summarize, train_dqn,
+                                 usable_samples)
 from app.models.rl.env import EpisodeLog, TestGenEnv
 from app.models.rl.inputs import STRATEGIES
 from app.models.rl.sandbox import Sandbox
@@ -45,6 +46,13 @@ def test_evaluate_skips_unusable_and_summarize(env):
     assert s["base_line_coverage"] == pytest.approx(100 / 6)
     assert summarize([EpisodeLog("x", line_coverage=50.0)])["branch_coverage"] is None
     assert summarize([])["line_coverage"] is None
+
+
+def test_usable_samples_filters_and_keeps_reason(env):
+    broken = CodeSample(id="test/bozuk", dataset="test", code="def f(:\n")
+    classes = CodeSample(id="test/sinif", dataset="test", code="class A:\n    def f(self):\n        return 1\n")
+    assert usable_samples(env, [broken, SAMPLES[0], classes]) == [SAMPLES[0]]
+    assert {"test/bozuk", "test/sinif"} <= set(env.unusable)
 
 
 def test_train_dqn_callbacks_save_and_load(env, tmp_path):
