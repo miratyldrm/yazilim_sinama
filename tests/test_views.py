@@ -19,7 +19,7 @@ def test_welcome_shown_before_file(window):
 
 
 def test_menu_switches_pages(window):
-    assert window.menu.count() == window.stack.count() == 5
+    assert window.menu.count() == window.stack.count() == 6
     window.menu.setCurrentRow(2)
     assert window.stack.currentWidget() is window.metrics_view
 

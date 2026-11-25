@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.views.code_view import CodeView
+from app.views.experiment_view import ExperimentView
 from app.views.graph_view import GraphView
 from app.views.metrics_view import MetricsView
 from app.views.results_view import ResultsView
@@ -40,6 +41,7 @@ class MainWindow(QMainWindow):
         self.metrics_view = MetricsView()
         self.training_view = TrainingView()
         self.results_view = ResultsView()
+        self.experiment_view = ExperimentView()
 
         self.stack = QStackedWidget()
         self.menu = QListWidget()
@@ -52,6 +54,7 @@ class MainWindow(QMainWindow):
             ("Metrikler", QStyle.SP_FileDialogDetailedView, self.metrics_view),
             ("RL Eğitimi", QStyle.SP_MediaPlay, self.training_view),
             ("Sonuçlar", QStyle.SP_DialogApplyButton, self.results_view),
+            ("Deney Raporu", QStyle.SP_FileDialogContentsView, self.experiment_view),
         ]:
             self.menu.addItem(QListWidgetItem(style.standardIcon(icon), name))
             self.stack.addWidget(page)
