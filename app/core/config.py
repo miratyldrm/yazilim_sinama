@@ -14,11 +14,15 @@ from __future__ import annotations
 
 import copy
 import json
+import sys
 import threading
 from pathlib import Path
 from typing import Any
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+# Dondurulmuş (.exe) uygulamada kaynak dosyalar paketin içindedir; data/, runs/, logs/ ve config.json
+# kullanıcının görebileceği şekilde .exe'nin yanında aranır.
+PROJECT_ROOT = (Path(sys.executable).resolve().parent if getattr(sys, "frozen", False)
+                else Path(__file__).resolve().parents[2])
 CONFIG_FILE = PROJECT_ROOT / "config.json"
 
 DEFAULTS: dict[str, Any] = {
