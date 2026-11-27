@@ -1,0 +1,201 @@
+# Reinforcement Learning ile Otomatik Test Case Hazırlama
+
+**Yazılım Sınama dersi proje raporu**
+**Ekip:** Kişi A (RL, ölçüm, deneyler), Kişi B (metrik, arayüz, kalite, dokümantasyon) — *TODO: ad, soyad, numara*
+**Teslim tarihi:** 17 Aralık 2026 · **Kod:** https://github.com/miratyldrm/yazilim_sinama
+
+> Bu metin taslaktır. `TODO` ile işaretli yerler (ekran görüntüsü, isimler, gerçek deney verisi) teslimden önce doldurulacak.
+
+---
+
+## Özet
+Bu projede Python kaynak kodu için pekiştirmeli öğrenme (RL) ile birim testi üreten ve üretilen testlerin kalitesini
+ölçen bir PySide6 masaüstü uygulaması geliştirdik. Uygulama; çağrı grafiği çıkarır (US1), 10'dan fazla kod metriği
+hesaplar (US2), DQN ajanıyla test üretir ve satır/dal kapsamını raporlar (US3, US4), mutation score, test süresi ve
+derleme oranını ölçer (US5) ve dört veri seti üzerinde toplu deney yapar (US6). Proje 125 otomatik testle doğrulanmış,
+SonarQube ve lizard ile ölçülmüş ve PyInstaller ile `.exe` olarak paketlenmiştir.
+
+**Ana bulgu:** Ajan geçerli, derlenen ve geçen testler üretiyor ve yalnızca import'a göre kapsamı belirgin artırıyor
+(TestGenEval test setinde satır +8,1 puan, dal +9,5 puan). Ancak **DQN, rastgele girdi seçen baseline'ı geçemedi**:
+TestGenEval'de ikisi de %32,0 satır kapsamına ulaştı, HumanEval'de DQN %91,9 ile rastgelenin (%93,9) biraz altında kaldı.
+Bu sonucun nedenlerini ve sınırlarını Bölüm 6'da tartışıyoruz.
+
+## 1. Giriş
+
+### 1.1 Problem
+Birim testi yazmak zaman alır ve kapsam hedeflerine ulaşmak için çoğu zaman tekrarlı iş gerektirir. Amacımız, bir
+fonksiyon için hangi girdilerle test yazılacağını bir RL ajanına öğretmek ve ürettiği testleri yazılım sınama
+ölçütleriyle (kapsam, mutation score) değerlendirmekti.
+
+### 1.2 Hedefler
+Şartnamedeki altı kullanıcı hikâyesi (US1–US6, bkz. `docs/sartname.md`):
+
+| Kod | Gereksinim |
+|---|---|
+| US1 | Çağrı grafiğini çıkarıp görselleştirme |
+| US2 | En az 10 kod metriği |
+| US3 | RL ile test üretimi, kapsam, rastgele baseline ile karşılaştırma |
+| US4 | Satır/dal kapsamı ve test sayısı gösterimi |
+| US5 | Mutation score, test süresi, derleme oranı |
+| US6 | Dört veri seti üzerinde toplu test |
+
+### 1.3 Veri setleri
+
+| Veri seti | Rol | Örnek | Not |
+|---|---|---|---|
+| TestGenEvalLite | geliştirme | 175 | ödül ayarı |
+| TestGenEval | ana deney | 1420 | gerçek açık kaynak depolarından modüller |
+| HumanEval | dış test | 164 | tek fonksiyonluk bağımsız problemler |
+| 67_Python_Code_Small | dış test | – | *TODO: kaynağı bulunamadıysa bunu açıkça yaz* |
+
+## 2. Sistem Tasarımı
+
+### 2.1 Mimari
+MVC yapısı: `models/` (iş mantığı), `views/` (PySide6 ekranları), `controllers/` (view–model bağlantısı ve QThread işçileri),
+`core/` (Singleton `ConfigManager` ve `Logger`). Uzun işlemler (eğitim, karşılaştırma) QThread'de çalışır, arayüz donmaz.
+
+*TODO: mimari diyagramı (modeller, ekranlar, RL ortamı, TestRunner ilişkisi).*
+
+### 2.2 Kullanılan teknolojiler
+PySide6 + qt-material (arayüz), `ast` ve networkx (çağrı grafiği), radon (metrikler), pytest + coverage.py (ölçüm),
+kendi `ast` tabanlı mutation modülümüz, Gymnasium + Stable-Baselines3 (DQN) + PyTorch (RL), matplotlib (grafikler),
+pytest-qt (arayüz testleri), PyInstaller (paketleme).
+
+### 2.3 Tasarım kararları
+- **Mutation:** mutmut Windows'ta çalışmıyor (fork kullanır), cosmic-ray her ölçüm için oturum veritabanı ister. Bu yüzden
+  mutmut'un temel operatörleri `ast` ile uygulandı; mutantlar ayrı pytest süreçlerinde paralel çalışır.
+- **Sandbox:** TestRunner ölçümü ~0,85 sn sürer, RL adımı için çok pahalıdır. Test edilen modül kalıcı bir alt süreçte yüklenir,
+  her çağrı coverage API'si ile ~0,2–4 ms'de ölçülür. Sonsuz döngüde süreç öldürülür ve yeniden başlatılır.
+- **Singleton:** `ConfigManager` (tek ayar kaynağı, thread-safe) ve `Logger`.
+
+## 3. Gerçekleştirilen Özellikler
+
+### 3.1 Çağrı grafiği (US1) ve metrikler (US2)
+`ast` ile fonksiyonlar düğüm, çağrılar yönlü kenar olarak çıkarılır; sınıf metotları ve özyineleme desteklenir, özyinelemeli
+düğümler vurgulanır, harici çağrılar (print, len…) isteğe bağlı gösterilir. radon ile LOC, LLOC, SLOC, yorum, boş satır,
+CC (toplam/ortalama/maks.), MI ve Halstead metrikleri hesaplanır.
+
+*TODO: ekran görüntüleri — Kaynak Kod, Çağrı Grafiği, Metrikler (`docs/screenshots/`).*
+
+### 3.2 RL ile test üretimi (US3)
+**Ortam (`TestGenEnv`, Gymnasium).** Bir bölüm, bir kod örneği için test paketi oluşturmaktır.
+- *Eylem (11 ayrık):* ajan değer değil **girdi stratejisi** seçer (`zero`, `one`, `small`, `negative`, `large`, `doctest`,
+  `literal`, `boundary`, `special`, `mixed`, `mutate`); gerçek değer parametrenin türüne göre üretilir.
+- *Gözlem (48 değer):* satır/dal kapsamı, kalan adım, son adımın sonucu, hedef fonksiyonun parametre türleri, koddaki sabit
+  sayısı, strateji başına kullanım ve başarı oranı. Kod metni gözlemde yoktur; ajan görmediği kodlarda da çalışabilir.
+- *Adım:* seçilen girdiyle fonksiyon çağrılır; yeni satır veya dal kapsıyorsa dönüş değeriyle birlikte regresyon testi olarak
+  pakete eklenir (`assert f(2) == 4`, `pytest.raises`).
+- *Ödül:* Δsatır kapsamı + Δdal kapsamı − adım maliyeti; ödül ayarı `scripts/reward_tuning.py` ile TestGenEvalLite'ta yapıldı.
+- *Bitiş:* tam kapsam, 20 adım veya art arda 8 kazançsız adım.
+
+**Ajan:** Stable-Baselines3 DQN (net 64×64, 20 000 adım, öğrenme oranı 5e-4). Eğitim ekranından canlı ödül ve kapsam
+grafiğiyle izlenebilir.
+
+**Baseline:** Aynı ortamda, aynı seed ile eylemleri rastgele seçen politika.
+
+*TODO: ekran görüntüsü — RL Eğitimi ekranı.*
+
+### 3.3 Ölçüm (US4, US5)
+`TestRunner` kaynak ve testleri geçici klasöre yazar, `coverage run --branch -m pytest` ile ayrı süreçte çalıştırır ve şunları verir:
+satır/dal kapsamı, fonksiyon bazlı kapsam, test sonuçları (JUnit), süre, derleme durumu. Mutation score =
+(öldürülen + zaman aşımı) / toplam mutant; çalıştırma başına en çok 30 mutant, seed'li ve tekrarlanabilir seçim; kapsanmayan
+satırlardaki mutantlar çalıştırılmadan "hayatta" sayılır. Toplu ölçümde `aggregate` derleme oranını, geçme oranını ve ortalamaları verir.
+
+*TODO: ekran görüntüsü — Sonuçlar ekranı (RL ve rastgele karşılaştırması).*
+
+### 3.4 Toplu deneyler (US6)
+`scripts/experiments.py` TestGenEval'in çalıştırılabilir alt kümesinde 3 seed × 20 000 adımlık DQN eğitir, aynı seed ile
+RL ve rastgele üretimi test setinde ölçer. Sonuçlar CSV olarak kaydedilir ve uygulamadaki "Deney Raporu" ekranında gösterilir.
+
+*TODO: ekran görüntüsü — Deney Raporu ekranı.*
+
+## 4. Deneyler ve Sonuçlar
+
+### 4.1 Deney düzeneği
+- **TestGenEval:** 1420 örneğin 101'i çalıştırılabilir (aşağıda). Geliştirme (eğitim) 28 örnek, **test 73 örnek (eğitimde hiç görülmedi)**.
+  3 seed. Ölçüm: pytest + coverage.py + mutation (en çok 30 mutant).
+- **HumanEval:** TestGenEvalLite'ta eğitilen ajan, görmediği 163 problemde rastgele üretimle karşılaştırıldı.
+- Yalnızca import: testsiz taban çizgisi (modülü import edince kapsanan satırlar).
+
+| TestGenEval elenme nedeni | Örnek |
+|---|---|
+| çağrılabilir modül fonksiyonu yok (yalnızca sınıf) | 412 |
+| django kurulu değil | 259 |
+| göreli import | 139 |
+| scipy / pvlib / docutils / pydicom / astroid… kurulu değil | 100 / 57 / 49 / 49 / 22 … |
+| sympy sürüm uyumsuzluğu | 33 |
+
+### 4.2 TestGenEval sonuçları (73 test örneği, 3 seed)
+
+| Politika | Derleme | Geçen test | Satır | Dal | Mutation | Test/örnek |
+|---|---|---|---|---|---|---|
+| yalnızca import | 100% | – | 23,9% | 0,6% | – | 0 |
+| rastgele | 100% | 100% | 32,0% ± 0,08 | 10,2% ± 0,16 | 4,3% ± 0,35 | 3,4 |
+| DQN | 100% | 100% | 32,0% ± 0,30 | 10,0% ± 0,36 | 4,3% ± 0,29 | 3,2 |
+
+Örnek × seed bazında DQN 20 durumda önde, 43 durumda geride, 156 durumda eşit. DQN aynı kapsama biraz daha az adımda (12,9 / 13,4) ulaşıyor.
+
+*TODO: bu tabloyu gerçek CSV'den (`TestGenEval_summary.csv`) doğrula ve Deney Raporu ekran görüntüsünü ekle.*
+
+### 4.3 HumanEval ve geliştirme seti
+
+| Veri seti | Politika | Derleme | Geçen | Satır | Dal | Tam kapsanan |
+|---|---|---|---|---|---|---|
+| TestGenEvalLite (eğitim, 18) | DQN | 100% | 100% | 33,7% | 8,0% | 0 |
+| | rastgele | 100% | 100% | 33,1% | 7,0% | 0 |
+| HumanEval (görülmedi, 163) | DQN | 100% | 100% | 91,9% | 80,6% | 124 |
+| | rastgele | 100% | 100% | 93,9% | 85,3% | 133 |
+
+### 4.4 Yorum
+1. **Üretilen testlerin kalitesi:** Tüm testler derleniyor ve geçiyor (yeniden çalıştırmada geçmeyen 7 test 438 üretimden çıkarıldı). Kapsam yalnızca import'a göre belirgin artıyor.
+2. **RL baseline'ı geçemedi.** TestGenEval'de fark yok (%32,0 / %32,0); Lite'ta 0,6 puan önde (gürültü düzeyi); görmediği HumanEval'de 2 puan geride.
+3. **Mutation score düşük (%4,3).** Üretilen testler regresyon testidir (dönüş değerini sabitler) ve modüllerin yalnızca küçük bir kısmını çalıştırır; rastgele seçilen 30 mutantın çoğu hiç çalıştırılmayan satırlardadır.
+4. **Mutation maliyeti:** Büyük modüllerde örnek başına ortalama 45 sn; deney süresinin neredeyse tamamı mutation (~6,5 saat).
+
+## 5. Kalite Güvencesi
+
+### 5.1 Testler
+125 otomatik test (pytest + pytest-qt): TestRunner, mutation, RL ortamı ve ödülü, çağrı grafiği, metrikler, tüm ekranlar.
+STD dokümanı (`docs/std_test_dokumani.md`) 10 test case'i gereksinimlere eşler (şartname en az 5 ister).
+Arayüz testleri `QT_QPA_PLATFORM=offscreen` ile çalışır. *TODO: white box test case'lerinin işaretlenmesi (#25, Kişi A).*
+
+### 5.2 Statik analiz
+- **SonarQube** (Community Build 26.10, Java 21): 24 Ekim ölçümünde Quality Gate geçti, 0 bug, 0 güvenlik açığı, 0 code smell, A/A/A notları. *TODO: güncel kod için taramayı yenile ve ekran görüntüsü ekle.*
+- **Source Monitor** Python'u desteklemiyor (C++, C#, Java vb. destekler); aynı türde metrikler için **lizard** kullandık. 25 Kasım: 25 dosya, 210 fonksiyon, 2724 NLOC, ortalama CCN 4,0; CCN > 15 olan 5 fonksiyon (`mutation._points` 31, `inputs._kind_from_annotation` 25 vb.), bilinen bakım borcu.
+- **coverage.py:** %89 satır kapsamı. Düşük dosyalar: `main.py` (giriş noktası), `sandbox_worker.py` (ayrı süreçte çalıştığı için coverage görmüyor).
+
+## 6. Tartışma: RL neden baseline'ı geçemedi?
+Bu bölüm raporun en önemli bölümüdür, çünkü sonuç beklentimizin aksine çıktı. Olası nedenler (hepsi doğrulanmış değil, yorumdur):
+
+1. **Eylem uzayı kapsamı belirlemiyor.** Ajan yalnızca girdi *stratejisi* seçer; hedef fonksiyonu ortam seçer (en çok eksik satırı olan). Küçük fonksiyonlarda (HumanEval) birkaç farklı girdi zaten tüm dalları kapsıyor, bu yüzden stratejiyi iyi seçmek ek kazanç sağlamıyor.
+2. **Kapsamı sınırlayan şey strateji değil, yapı.** Ortam şimdilik yalnızca modül düzeyi fonksiyonları çağırıyor, sınıf metotları hedef değil; yalnızca sınıf içeren 412 örnek hiç kullanılamadı ve kullanılan modüllerde de metotların kapsanmaması kapsamı sınırlıyor olabilir (*TODO: kapsanmayan satırların dağılımı ölçülmedi, yorum olarak bırakıldı*).
+3. **Küçük ve farklı eğitim seti.** Ajan yalnızca 28 geliştirme örneğinde eğitildi ve notlara göre sympy modüllerinde öğrendiği strateji sırası küçük fonksiyonlara taşınmadı; öğrendiği strateji sırası küçük HumanEval fonksiyonlarına taşınmıyor (genelleme yok).
+4. **Rastgele baseline zaten güçlü.** 11 stratejinin çoğu faydalı olduğu için rastgele seçim de hızla yüksek kapsama ulaşıyor; öğrenilecek marjin dar.
+
+Şartnamede "RL yakınsamıyor" riski öngörülmüş ve önlem olarak rastgele baseline ile karşılaştırmanın raporlanması planlanmıştı; sonuç bu şekilde raporlanmıştır.
+
+**Gelecek çalışma:** sınıf ve metot desteği (en büyük kazanç beklenen yer), hedef fonksiyon seçimini ajana bırakma, modüldeki sınıf ve nesneleri girdi olarak kullanma, daha büyük ve çeşitli eğitim seti, mutation score'u doğrudan ödüle katma, yalnızca regresyon değil oracle'a dayalı doğru-yanlış değerlendirmesi.
+
+## 7. Sınırlar
+- TestGenEval'de 1420 örneğin yalnızca 101'i çalıştırılabildi (çoğu sınıf içeren modül veya eksik paket).
+- Test edilen kod üçüncü taraf paket kullanıyorsa ve paket kurulu değilse üretim başarısız olur; `.exe` içinde yalnızca standart kütüphane ve paketlenen kütüphaneler vardır.
+- Üretilen testler regresyon testidir; hatalı bir kodun mevcut davranışını da "doğru" kabul eder.
+- Mutation en çok 30 mutantla sınırlıdır; skor örneklemeye bağlıdır.
+- Güvenlik: sandbox yalnızca ad taramasıyla tehlikeli fonksiyonları (os, subprocess, open…) çağırmaktan kaçınır, tam yalıtım değildir.
+- `.exe` yaklaşık 700 MB'tır (torch).
+
+## 8. Proje Yönetimi
+- **Süreç:** 30 GitHub issue, GitHub Projects panosu (Backlog / To Do / In Progress / Review / Done), özellik dalları ve pull request'lerle çalışıldı (`#31`–`#40`).
+- **Takvim:** Hafta 1–2 kurulum ve iskelet, Hafta 3–5 ölçüm altyapısı ve arayüz, Hafta 6–7 RL, Hafta 8 deneyler, Hafta 9 dokümantasyon ve paketleme.
+- **İş bölümü:** Kişi A RL, TestRunner, mutation, deneyler; Kişi B çağrı grafiği, metrikler, arayüz, kalite araçları, STD, şartname, rapor.
+- *TODO: haftalık iş dağılımı tablosu (`Haftalik_Is_Dagilimi.pdf`) ve gerçekleşen/planlanan karşılaştırması.*
+
+## 9. Sonuç
+Uçtan uca çalışan bir sistem geliştirdik: kod analizi, RL ile test üretimi, çok yönlü ölçüm ve toplu deney, hepsi arayüzden ve paketlenmiş `.exe` olarak kullanılabiliyor. Deneyler, bu problemde basit bir DQN ajanının girdi stratejisi seçerek rastgele baseline'ı geçemediğini gösterdi; bu, sistemin başarısız olduğu anlamına gelmez, çünkü ürettiği testler derleniyor, geçiyor ve kapsamı anlamlı biçimde artırıyor. Sonucun bu denli dürüst ölçülebilmesi, ölçüm altyapısının (TestRunner, mutation, baseline) iyi çalıştığını da gösterir.
+
+## Ekler
+- **Ek A — Çalıştırma:** `docs/exe_paketleme.md`, `README.md`
+- **Ek B — Şartname:** `docs/sartname.md`
+- **Ek C — STD:** `docs/std_test_dokumani.md`
+- **Ek D — Kalite raporları:** `docs/kalite_araclari.md`, `docs/lizard_raporu.txt`, `docs/screenshots/`
+- **Ek E — Deney notları:** `docs/kisi_a_notlar.md`
