@@ -12,7 +12,7 @@
 Bu projede Python kaynak kodu için pekiştirmeli öğrenme (RL) ile birim testi üreten ve üretilen testlerin kalitesini
 ölçen bir PySide6 masaüstü uygulaması geliştirdik. Uygulama; çağrı grafiği çıkarır (US1), 10'dan fazla kod metriği
 hesaplar (US2), DQN ajanıyla test üretir ve satır/dal kapsamını raporlar (US3, US4), mutation score, test süresi ve
-derleme oranını ölçer (US5) ve dört veri seti üzerinde toplu deney yapar (US6). Proje 125 otomatik testle doğrulanmış,
+derleme oranını ölçer (US5) ve dört veri seti üzerinde toplu deney yapar (US6). Proje 119 otomatik testle doğrulanmış,
 SonarQube ve lizard ile ölçülmüş ve PyInstaller ile `.exe` olarak paketlenmiştir.
 
 **Ana bulgu:** Ajan geçerli, derlenen ve geçen testler üretiyor ve yalnızca import'a göre kapsamı belirgin artırıyor
@@ -155,7 +155,7 @@ RL ve rastgele üretimi test setinde ölçer. Sonuçlar CSV olarak kaydedilir ve
 ## 5. Kalite Güvencesi
 
 ### 5.1 Testler
-125 otomatik test (pytest + pytest-qt): TestRunner, mutation, RL ortamı ve ödülü, çağrı grafiği, metrikler, tüm ekranlar.
+119 otomatik test (pytest + pytest-qt): TestRunner, mutation, RL ortamı ve ödülü, çağrı grafiği, metrikler, tüm ekranlar.
 STD dokümanı (`docs/std_test_dokumani.md`) 10 test case'i gereksinimlere eşler (şartname en az 5 ister).
 Arayüz testleri `QT_QPA_PLATFORM=offscreen` ile çalışır. *TODO: white box test case'lerinin işaretlenmesi (#25, Kişi A).*
 
