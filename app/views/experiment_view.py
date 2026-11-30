@@ -17,9 +17,9 @@ CARD_TITLES = {"samples": "Test örneği", "seeds": "Seed sayısı", "line": "Sa
 POLICY_LABELS = {"import": "Yalnızca import", "rastgele": "Rastgele (baseline)", "dqn": "RL (DQN)"}
 POLICY_COLORS = {"import": "#d1d5db", "rastgele": "#9ca3af", "dqn": PRIMARY}
 COLUMNS = [
-    ("policy", "Politika"), ("compile_rate", "Derleme %"), ("pass_rate", "Geçen test %"),
-    ("line_coverage", "Satır %"), ("branch_coverage", "Dal %"), ("mutation_score", "Mutation %"),
-    ("full_coverage", "Tam kapsanan"), ("tests", "Test / örnek"), ("steps", "Adım"),
+    ("policy", "Politika"), ("compile_rate", "Derleme"), ("pass_rate", "Geçen %"),
+    ("line_coverage", "Satır %"), ("branch_coverage", "Dal %"), ("mutation_score", "Mutation"),
+    ("full_coverage", "Tam kapsam"), ("tests", "Test/örn."), ("steps", "Adım"),
 ]
 FRACTION = {"compile_rate", "pass_rate"}  # 0-1 gelir, ekranda 0-100
 
@@ -61,6 +61,7 @@ class ExperimentView(QWidget):
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
         self.table.setMaximumHeight(130)
 
         self.figure = Figure(figsize=(6, 3), tight_layout=True)
