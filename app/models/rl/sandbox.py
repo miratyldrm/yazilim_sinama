@@ -15,6 +15,7 @@ from __future__ import annotations
 import multiprocessing as mp
 import shutil
 import tempfile
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from app.core.logger import get_logger
@@ -55,18 +56,19 @@ class Sandbox:
         self._proc = None
         self._conn = None
         self._workdir: str | None = None
-        self._loaded: tuple[str, str] | None = None     # (kaynak, modul adi)
+        self._loaded: tuple | None = None     # (kaynak, modul adi, import yollari)
         self._stale = False                             # surec yeniden basladi, modul yuklenmeli
 
-    def load(self, source: str, module_name: str = "target") -> ModuleInfo:
-        """Modulu yukler; onceki modulun yerini alir."""
+    def load(self, source: str, module_name: str = "target", paths: Sequence[str] = ()) -> ModuleInfo:
+        """Modulu yukler; onceki modulun yerini alir. ``paths``: modulun kendi importlari
+        icin import yoluna eklenen klasorler (ornegin modulun ait oldugu projenin koku)."""
         self._loaded = None
-        reply = self._request(("load", source, module_name), LOAD_TIMEOUT)
+        reply = self._request(("load", source, module_name, tuple(paths)), LOAD_TIMEOUT)
         if reply is None:
             raise SandboxError(f"{module_name}: yukleme zaman asimi")
         if "error" in reply:
             raise SandboxError(f"{module_name}: {reply['error']}")
-        self._loaded, self._stale = (source, module_name), False
+        self._loaded, self._stale = (source, module_name, tuple(paths)), False
         return ModuleInfo(set(reply["statements"]), _arcs(reply["branches"]),
                           set(reply["lines"]), _arcs(reply["arcs"]))
 

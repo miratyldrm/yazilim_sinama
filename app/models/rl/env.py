@@ -213,7 +213,8 @@ class TestGenEnv(gym.Env):
             targets, lits = self._analysis[sample.id]
             if not targets:
                 raise SandboxError("cagrilabilecek fonksiyon yok")
-            info = self.sandbox.load(sample.code, sample.module_name.replace(".", "_"))
+            info = self.sandbox.load(sample.code, sample.module_name.replace(".", "_"),
+                                     sample.meta.get("paths", ()))
         except (SandboxError, SyntaxError, ValueError) as e:
             self._unusable[sample.id] = str(e)
             log.debug("%s atlandi: %s", sample.id, e)

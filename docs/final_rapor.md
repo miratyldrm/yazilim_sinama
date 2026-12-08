@@ -12,7 +12,7 @@
 Bu projede Python kaynak kodu için pekiştirmeli öğrenme (RL) ile birim testi üreten ve üretilen testlerin kalitesini
 ölçen bir PySide6 masaüstü uygulaması geliştirdik. Uygulama; çağrı grafiği çıkarır (US1), 10'dan fazla kod metriği
 hesaplar (US2), DQN ajanıyla test üretir ve satır/dal kapsamını raporlar (US3, US4), mutation score, test süresi ve
-derleme oranını ölçer (US5) ve dört veri seti üzerinde toplu deney yapar (US6). Proje 147 otomatik testle (26'sı white box) doğrulanmış,
+derleme oranını ölçer (US5) ve dört veri seti üzerinde toplu deney yapar (US6). Proje 152 otomatik testle (26'sı white box) doğrulanmış,
 SonarQube ve lizard ile ölçülmüş ve PyInstaller ile `.exe` olarak paketlenmiştir.
 
 **Ana bulgu:** Ajan geçerli, derlenen ve geçen testler üretiyor ve yalnızca import'a göre kapsamı belirgin artırıyor
@@ -199,6 +199,23 @@ göre çok yüksek; DQN'in buradaki 1,7 puanlık üstünlüğü seed'ler arası 
 
 Geliştirme setinde (TestGenEvalLite, 18 örnek, Hafta 7, tek seed) DQN %33,7, rastgele %33,1 satır kapsamına ulaşmıştı.
 
+### 4.5 Gerçek bir proje: Ödev 3 (labirent oyunu)
+Veri setleri dışında, ders kapsamında yazdığımız pygame tabanlı labirent oyunu (17 dosya, ~2200 satır; modüller birbirini `from src.maze import …`, `import config` ile import ediyor) eğitimsiz olarak aynı düzende ölçüldü: `experiments.py --project "../sınama ödev 3 labirent"` (3 seed, mutation açık; `docs/results/Odev3_Labirent_*`). Dosyalar kendi proje kökleri import yoluna eklenerek yüklenir (Sonuçlar ekranındaki "Açık dosya" ve "Dosyanın projesi" seçenekleriyle aynı yol).
+
+- 14 kaynak dosyanın 10'unda test üretildi; 4'ünde (`config`, iki `__init__`, `network_client`) modül düzeyi fonksiyon yok.
+- Ortalama satır kapsamı: import %28,7 → rastgele %39,1 ± 0,7 → DQN %39,2 ± 0,3; dal %9,2 / %9,4; mutation %10,2 / %9,5. Üretilen testlerin hepsi derleniyor ve geçiyor; zamana bağlı bir test (`build_single_record`, `datetime.now`) yeniden çalıştırmada geçmediği için çıkarıldı.
+- `src` paketinde (789 satır) testlerin kapsadığı satır: yalnızca import %22,2, RL %32,6, projenin kendi 3 elle yazılmış testi %23,1.
+
+| Modül | Satır | Import | Rastgele | DQN | Projenin kendi testleri |
+|---|---|---|---|---|---|
+| `src/maze.py` | 112 | %23 | %51 | %55 | %93 |
+| `src/protocol.py` | 67 | %34 | %58 | %58 | %0 |
+| `src/game.py` | 73 | %38 | %51 | %49 | %55 |
+| `src/computer_player.py` | 32 | %31 | %38 | %38 | %90 |
+| `main.py`, `src/ui/menu.py`, `src/ui/renderer.py`, `src/network_server.py` | 992 | %10–19 | %19–21 | %19–21 | %0 (`main.py` ölçülmedi) |
+
+İyi yanı: hiç testi olmayan saf fonksiyonlara (`protocol` mesaj kodlama/çözme, `generate_grid_prim`, boyut doğrulaması) dakikalar içinde geçen regresyon testleri üretildi. Kötü yanı: oyunun çoğu nesne (`Maze`, `Game`, pygame yüzeyi) alan fonksiyonlardan oluşuyor; ajan bunlara int/str/list verdiği için testler yalnızca `AttributeError` bekliyor ve davranışı sınamıyor. Hedef seçimi en çok eksik satırı olan fonksiyonu öne aldığından `main.py`'deki küçük saf yardımcılar (`parse_port`, `format_moves`) bütçe içinde hiç denenmedi. DQN burada da rastgeleden ayrışmıyor.
+
 ### 4.4 Yorum
 1. **Üretilen testlerin kalitesi:** Tüm testler derleniyor ve geçiyor (yeniden çalıştırmada geçmeyen 7 test 438 üretimden çıkarıldı). Kapsam yalnızca import'a göre belirgin artıyor.
 2. **RL baseline'ı geçemedi.** TestGenEval'de fark yok (%32,0 / %32,0); Lite'ta 0,6 puan önde (gürültü düzeyi); görmediği HumanEval'de 0,6 puan geride (3 seed, sapma ±0,5).
@@ -208,7 +225,7 @@ Geliştirme setinde (TestGenEvalLite, 18 örnek, Hafta 7, tek seed) DQN %33,7, r
 ## 5. Kalite Güvencesi
 
 ### 5.1 Testler
-147 otomatik test (pytest + pytest-qt): TestRunner, mutation, RL ortamı ve ödülü, çağrı grafiği, metrikler, tüm ekranlar.
+152 otomatik test (pytest + pytest-qt): TestRunner, mutation, RL ortamı ve ödülü, çağrı grafiği, metrikler, tüm ekranlar.
 Arayüz testleri `QT_QPA_PLATFORM=offscreen` ile çalışır.
 - **Black box:** STD dokümanı (`docs/std_test_dokumani.md`) 10 test case'i gereksinimlere eşler (şartname en az 5 ister).
 - **White box** (`tests/test_white_box.py`, `docs/white_box_testler.md`, şartname en az 3 ister): 4 birim, 26 test case.
@@ -261,6 +278,7 @@ Bu bölüm raporun en önemli bölümüdür, çünkü sonuç beklentimizin aksin
 - TestGenEval'de 1420 örneğin yalnızca 101'i çalıştırılabildi (çoğu sınıf içeren modül veya eksik paket).
 - 67_Python_Code_Small veri seti bulunamadığı için dört veri setinden üçüyle deney yapıldı (US6 kısmen karşılandı).
 - Test edilen kod üçüncü taraf paket kullanıyorsa ve paket kurulu değilse üretim başarısız olur; `.exe` içinde yalnızca standart kütüphane ve paketlenen kütüphaneler vardır.
+- Nesne parametreli fonksiyonlar (ör. pygame yüzeyi, oyun nesnesi alanlar) anlamlı biçimde sınanamaz; ajan yalnızca int/str/list/dict gibi değerler üretir (Bölüm 4.5).
 - Üretilen testler regresyon testidir; hatalı bir kodun mevcut davranışını da "doğru" kabul eder.
 - Mutation en çok 30 mutantla sınırlıdır; skor örneklemeye bağlıdır.
 - Güvenlik: sandbox yalnızca ad taramasıyla tehlikeli fonksiyonları (os, subprocess, open…) çağırmaktan kaçınır, tam yalıtım değildir.

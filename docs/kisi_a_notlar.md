@@ -421,3 +421,10 @@ Açık konulardaki "en büyük kazanç sınıf desteğinde" tahmini doğrulandı
 - Sınıf metotları hedef alınmıyor; yalnızca sınıf içeren 412 TestGenEval örneği bu yüzden kullanılamıyor.
 - 67_Python_Code_Small dosyalarının kaynağı bulunamadı; final raporda bu veri setiyle deney yapılmadığı yazıldı.
 - `requirements.txt`'teki `cosmic-ray` artık kullanılmıyor; Kişi B ile konuşulup kaldırılabilir.
+
+### Açık dosya ve proje ile RL (Ödev 3 denemesi)
+
+- `data_loader.import_root/load_source_file/load_project`: dosyanın import kökü (`__init__.py` içermeyen ilk üst klasör) `meta["paths"]` olarak saklanır; `Sandbox.load(..., paths)` bunu alt sürecin `sys.path`'ine, `TestRunner.run(..., paths)` test klasörüne yazdığı `conftest.py` ile ekler. Böylece `from src.maze import …` gibi proje içi importları olan dosyalar da test edilebilir.
+- Sonuçlar ekranı: dosya açıldıysa veri seti kutusunda "Açık dosya: X.py" ve "Dosyanın projesi: Y" seçenekleri.
+- `experiments.py --project KLASOR`: Ödev 3 (labirent) sonuçları final rapor 4.5'te; `docs/results/Odev3_Labirent_*`. Ödev 3 pygame kullandığı için ölçüm geliştirme ortamında yapıldı (`uv pip install pygame==2.6.1`); `.exe` içinde pygame yok.
+- Testler: `tests/test_project_source.py` (5 test), toplam 152.

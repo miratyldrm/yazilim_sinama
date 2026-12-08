@@ -1,0 +1,26 @@
+{
+  "total": 14,
+  "usable": 10,
+  "dev": [],
+  "test": [
+    "main",
+    "src.computer_player",
+    "src.game",
+    "src.maze",
+    "src.network_server",
+    "src.protocol",
+    "src.results",
+    "src.ui.input",
+    "src.ui.menu",
+    "src.ui.renderer"
+  ],
+  "repos": {
+    "null": 10
+  },
+  "unusable_reasons": [
+    [
+      "cagrilabilecek fonksiyon yok",
+      4
+    ]
+  ]
+}

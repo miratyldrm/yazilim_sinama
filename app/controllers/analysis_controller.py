@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
 from PySide6.QtCore import QObject
 
@@ -47,7 +48,7 @@ class AnalysisController(QObject):
 
         elapsed = time.perf_counter() - start
         log.info("%s analiz edildi (%.2f sn)", path, elapsed)
-        self.window.set_status(f"{sample.id}.py analiz edildi ({elapsed:.2f} sn)")
+        self.window.set_status(f"{Path(path).name} analiz edildi ({elapsed:.2f} sn)")
 
     def refresh_graph(self) -> None:
         if self.sample is None:

@@ -15,6 +15,7 @@ ayni duzende (import, rastgele, DQN; ayni seed'ler, mutation) olculur.
     python scripts/experiments.py --external HumanEval
     python scripts/experiments.py --branch-features --tag dal --no-mutation
     python scripts/experiments.py --external HumanEval --tag dal --no-mutation
+    python scripts/experiments.py --project "../sinama odev 3 labirent"
 
 Cikti (<veri_seti>: TestGenEval veya --external ile verilen):
     runs/experiments/usable_<veri_seti>.json    alt kume ve elenme nedenleri
@@ -25,6 +26,10 @@ Cikti (<veri_seti>: TestGenEval veya --external ile verilen):
 ``--tag dal``: cikti ve model adlarina ``_dal`` eklenir (ana deneyin dosyalari korunur);
 ``--branch-features``: gozleme dal kosulu ozellikleri (env.BRANCH_FEATURES). Dis testte
 ortam modele gore kurulur.
+
+``--project KLASOR``: ``--external`` gibi, ama ornekler bir projenin .py dosyalaridir
+(data_loader.load_project; dosyalar kendi projelerinin importlarini kullanir). Deney adi
+klasorun adidir.
 
 Deney Raporu ekrani ayni dosyalari ``docs/results`` altinda da arar; repoya eklenen kopya oradadir.
 """
@@ -42,7 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app.core.config import ConfigManager  # noqa: E402
-from app.models.data_loader import CodeSample, load_dataset  # noqa: E402
+from app.models.data_loader import CodeSample, load_dataset, load_project  # noqa: E402
 from app.models.rl.agent import (  # noqa: E402
     as_policy, generate_for_dataset, load_agent, train_dqn, usable_samples, uses_branch_features)  # noqa: E402
 from app.models.rl.env import TestGenEnv, render_tests  # noqa: E402
@@ -64,7 +69,7 @@ def import_only(runner: TestRunner, samples: list[CodeSample]) -> list[dict]:
     rows = []
     for s in samples:
         module = s.module_name.replace(".", "_")
-        run = runner.run(s.code, render_tests(module, []), module)
+        run = runner.run(s.code, render_tests(module, []), module, s.meta.get("paths", ()))
         rows.append(_row(s, run, steps=0))
     return rows
 
@@ -109,21 +114,25 @@ def main() -> None:
     ap.add_argument("--no-mutation", action="store_true")
     ap.add_argument("--external", metavar="VERI_SETI", default=None,
                     help="egitim yapma; TestGenEval ajanlarini bu veri setinde olc (ör. HumanEval)")
+    ap.add_argument("--project", metavar="KLASOR", default=None,
+                    help="egitim yapma; TestGenEval ajanlarini bu projenin dosyalarinda olc")
     ap.add_argument("--branch-features", action="store_true", help="gozleme dal kosulu ozellikleri")
     ap.add_argument("--tag", default="", help="cikti ve model adlarina eklenir (ör. dal)")
     args = ap.parse_args()
 
     tag = f"_{args.tag}" if args.tag else ""
-    name = (args.external or DATASET) + tag
+    project = Path(args.project).resolve() if args.project else None
+    external = args.external or (project.name.replace(" ", "_") if project else None)
+    name = (external or DATASET) + tag
     out_dir = cfg.path("paths.runs_dir") / "experiments"
     out_dir.mkdir(parents=True, exist_ok=True)
-    samples = load_dataset(args.external or DATASET, limit=args.limit)
+    samples = load_project(project) if project else load_dataset(external or DATASET, limit=args.limit)
     env = TestGenEnv(samples, seed=0)
     runner = TestRunner(mutation=not args.no_mutation)
     rows: list[dict] = []
     try:
         usable = usable_samples(env, samples)
-        dev, test = ([], usable) if args.external else split(usable)
+        dev, test = ([], usable) if external else split(usable)
         reasons = collections.Counter(v.split(":", 1)[-1].strip()[:70] for v in env.unusable.values())
         (out_dir / f"usable_{name}.json").write_text(json.dumps({
             "total": len(samples), "usable": len(usable),
@@ -137,7 +146,7 @@ def main() -> None:
         rows += [r | {"policy": "import", "seed": 0} for r in import_only(runner, test)]
         for seed in range(args.seeds):
             path = cfg.path("paths.models_dir") / f"dqn_{DATASET}{tag}_s{seed}"
-            if args.external:
+            if external:
                 model = load_agent(path.with_suffix(".zip"))
             else:
                 train_env = TestGenEnv(dev, seed=seed, branch_features=args.branch_features)
