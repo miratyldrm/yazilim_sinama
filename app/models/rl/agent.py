@@ -101,6 +101,14 @@ def load_agent(path: str | Path):
     return DQN.load(Path(path), device="cpu")
 
 
+def uses_branch_features(model) -> bool:
+    """Model dal kosulu ozellikleriyle mi egitildi? Ortam ayni gozlemle kurulmali:
+    ``TestGenEnv(..., branch_features=uses_branch_features(model))``."""
+    from app.models.rl.env import OBS_DIM_BRANCH
+
+    return model.observation_space.shape[0] == OBS_DIM_BRANCH
+
+
 def as_policy(model) -> Policy:
     """Egitilmis modelin acgozlu (epsilon'suz) politikasi."""
     def policy(obs: np.ndarray) -> int:

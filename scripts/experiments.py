@@ -13,12 +13,18 @@ ayni duzende (import, rastgele, DQN; ayni seed'ler, mutation) olculur.
     python scripts/experiments.py
     python scripts/experiments.py --seeds 3 --timesteps 20000 --no-mutation
     python scripts/experiments.py --external HumanEval
+    python scripts/experiments.py --branch-features --tag dal --no-mutation
+    python scripts/experiments.py --external HumanEval --tag dal --no-mutation
 
 Cikti (<veri_seti>: TestGenEval veya --external ile verilen):
     runs/experiments/usable_<veri_seti>.json    alt kume ve elenme nedenleri
     runs/experiments/<veri_seti>_runs.csv       ornek x politika x seed
     runs/experiments/<veri_seti>_summary.csv    politika basina ortalama (seed'ler arasi std)
     runs/models/dqn_TestGenEval_s<seed>.zip
+
+``--tag dal``: cikti ve model adlarina ``_dal`` eklenir (ana deneyin dosyalari korunur);
+``--branch-features``: gozleme dal kosulu ozellikleri (env.BRANCH_FEATURES). Dis testte
+ortam modele gore kurulur.
 
 Deney Raporu ekrani ayni dosyalari ``docs/results`` altinda da arar; repoya eklenen kopya oradadir.
 """
@@ -37,7 +43,8 @@ sys.path.insert(0, str(ROOT))
 
 from app.core.config import ConfigManager  # noqa: E402
 from app.models.data_loader import CodeSample, load_dataset  # noqa: E402
-from app.models.rl.agent import as_policy, generate_for_dataset, load_agent, train_dqn, usable_samples  # noqa: E402
+from app.models.rl.agent import (  # noqa: E402
+    as_policy, generate_for_dataset, load_agent, train_dqn, usable_samples, uses_branch_features)  # noqa: E402
 from app.models.rl.env import TestGenEnv, render_tests  # noqa: E402
 from app.models.test_runner import TestRunner, aggregate  # noqa: E402
 
@@ -102,12 +109,15 @@ def main() -> None:
     ap.add_argument("--no-mutation", action="store_true")
     ap.add_argument("--external", metavar="VERI_SETI", default=None,
                     help="egitim yapma; TestGenEval ajanlarini bu veri setinde olc (ör. HumanEval)")
+    ap.add_argument("--branch-features", action="store_true", help="gozleme dal kosulu ozellikleri")
+    ap.add_argument("--tag", default="", help="cikti ve model adlarina eklenir (ör. dal)")
     args = ap.parse_args()
 
-    name = args.external or DATASET
+    tag = f"_{args.tag}" if args.tag else ""
+    name = (args.external or DATASET) + tag
     out_dir = cfg.path("paths.runs_dir") / "experiments"
     out_dir.mkdir(parents=True, exist_ok=True)
-    samples = load_dataset(name, limit=args.limit)
+    samples = load_dataset(args.external or DATASET, limit=args.limit)
     env = TestGenEnv(samples, seed=0)
     runner = TestRunner(mutation=not args.no_mutation)
     rows: list[dict] = []
@@ -126,14 +136,18 @@ def main() -> None:
 
         rows += [r | {"policy": "import", "seed": 0} for r in import_only(runner, test)]
         for seed in range(args.seeds):
-            path = cfg.path("paths.models_dir") / f"dqn_{DATASET}_s{seed}"
+            path = cfg.path("paths.models_dir") / f"dqn_{DATASET}{tag}_s{seed}"
             if args.external:
                 model = load_agent(path.with_suffix(".zip"))
             else:
-                result = train_dqn(dev, args.timesteps, seed=seed, save_path=path, env=TestGenEnv(dev, seed=seed))
+                train_env = TestGenEnv(dev, seed=seed, branch_features=args.branch_features)
+                result = train_dqn(dev, args.timesteps, seed=seed, save_path=path, env=train_env)
                 model = result.model
+                train_env.close()
                 print(f"seed {seed}: {result.timesteps} adim, {len(result.history)} bolum, "
                       f"{result.duration:.0f} sn", flush=True)
+            env.close()
+            env = TestGenEnv(samples, seed=0, branch_features=uses_branch_features(model))
             for label, policy in (("dqn", as_policy(model)), ("rastgele", None)):
                 # ayni seed: iki politika ayni ornek sirasini ve deger akisini gorur
                 for g in generate_for_dataset(env, test, policy, 1000 * seed, runner):

@@ -384,6 +384,17 @@ Toplam test sayısı 119 → 145.
 | DQN (3 seed) | 100% | 100% | 92.9% ± 0.53 | 83.3% ± 1.67 | 65.7% ± 1.42 | 128.7 | 1.5 | 4.3 |
 
 - Örnek × seed: DQN 32 önde, 41 geride, 416 eşit. Çıkarılan test ve zaman aşımı yok.
+
+### Dal koşulu özellikleri (olumsuz sonuç)
+
+Gözleme hedefteki kapsanmamış dalların koşul türleri eklendi (`branch_features`, `env.BRANCH_FEATURES` + "kapsanmamış dal yok", 48 → 59 değer). `python scripts/experiments.py --branch-features --tag dal --no-mutation` ve `--external HumanEval --tag dal --no-mutation` (modeller `dqn_TestGenEval_dal_s*.zip`, ana deneyin dosyaları korunur).
+
+| Satır kapsamı | Rastgele | DQN (dal) | Ana DQN |
+|---|---|---|---|
+| TestGenEval | 32.0% ± 0.09 | 31.8% ± 0.11 | 32.0% ± 0.30 |
+| HumanEval | 93.5% ± 0.50 | 90.6% ± 0.94 | 92.9% ± 0.53 |
+
+İyileşme yok; HumanEval'de daha kötü (dal %78.2 / %84.6, tam kapsanan 117 / 131). Seçenek varsayılan olarak kapalı kaldı, ana sonuçlar değişmedi. CSV'ler `docs/results/ablation/`.
 - Sonuç Hafta 7 ile aynı yönde: satır ve dal kapsamında rastgele biraz önde, fark seed sapmasının hemen üstünde.
 
 ### Kapsanmayan satırlar nerede?

@@ -11,7 +11,8 @@ Bir bolum = bir kod ornegi icin test paketi olusturmak.
 
 Gozlem kod metnini degil sayisal ozetini tasir (kapsam, kalan adim, hedef fonksiyonun
 parametre turleri, bu bolumde hangi strateji ne kadar ise yaradi); boylece ayni ajan
-gormedigi kodlarda da kullanilabilir.
+gormedigi kodlarda da kullanilabilir. ``branch_features=True`` ile hedef fonksiyonda
+henuz kapsanmamis dallarin kosul turleri de eklenir (BRANCH_FEATURES, Hafta 9).
 """
 from __future__ import annotations
 
@@ -71,7 +72,8 @@ class TestGenEnv(gym.Env):
     def __init__(self, samples: list[CodeSample], max_steps: int | None = None,
                  patience: int | None = None, seed: int | None = None,
                  sandbox: Sandbox | None = None,
-                 reward: rw.RewardConfig | str | dict | None = None):
+                 reward: rw.RewardConfig | str | dict | None = None,
+                 branch_features: bool | None = None):
         """Verilmeyen parametreler config'teki rl.* degerlerinden alinir. ``reward``:
         RewardConfig, hazir ayar adi (reward.PRESETS) veya alan sozlugu."""
         cfg = ConfigManager()
@@ -81,11 +83,15 @@ class TestGenEnv(gym.Env):
         self.sandbox = sandbox or Sandbox(cfg.get("rl.call_timeout"))
         self.reward_config = rw.resolve(cfg.get("rl.reward") if reward is None else reward)
         self._rng = random.Random(cfg.get("rl.seed") if seed is None else seed)
+        self.branch_features = bool(cfg.get("rl.branch_features") if branch_features is None
+                                    else branch_features)
         self._analysis: dict[str, tuple[list[Target], Literals]] = {}
+        self._conditions: dict[str, dict[int, frozenset[str]]] = {}   # ornek -> dal satiri -> ozellik
         self._unusable: dict[str, str] = {}     # ornek kimligi -> neden
 
         self.action_space = gym.spaces.Discrete(len(STRATEGIES))
-        self.observation_space = gym.spaces.Box(0.0, 1.0, (OBS_DIM,), np.float32)
+        dim = OBS_DIM_BRANCH if self.branch_features else OBS_DIM
+        self.observation_space = gym.spaces.Box(0.0, 1.0, (dim,), np.float32)
         self.sample: CodeSample | None = None
         self.tests: list[GeneratedTest] = []
 
@@ -203,6 +209,7 @@ class TestGenEnv(gym.Env):
         try:
             if sample.id not in self._analysis:
                 self._analysis[sample.id] = analyze(sample.code, sample.entry_point)
+                self._conditions[sample.id] = branch_conditions(sample.code)
             targets, lits = self._analysis[sample.id]
             if not targets:
                 raise SandboxError("cagrilabilecek fonksiyon yok")
@@ -283,7 +290,19 @@ class TestGenEnv(gym.Env):
             *(min(1.0, u / self.max_steps) for u in self._used),
             *(g / u if u else 0.0 for g, u in zip(self._gains, self._used)),
         ]
+        if self.branch_features:
+            obs += self._branch_observation(t)
         return np.asarray(obs, dtype=np.float32)
+
+    def _branch_observation(self, t: Target) -> list[float]:
+        """Hedefte kapsanmamis dal kaynaklarinin kacinda her kosul turu var (oran) ve
+        hic kapsanmamis dal kalmadi mi."""
+        conditions = self._conditions[self.sample.id]
+        sources = {src for src, _ in self._all_branches - self._branches
+                   if t.start_line <= src <= t.end_line}
+        found = [conditions.get(src, frozenset()) for src in sources]
+        return [*(sum(f in c for c in found) / len(found) if found else 0.0 for f in BRANCH_FEATURES),
+                float(not found)]
 
     def _info(self) -> dict:
         return {
@@ -295,6 +314,84 @@ class TestGenEnv(gym.Env):
 
 
 OBS_DIM = 6 + len(OUTCOMES) + 1 + len(KINDS) + 8 + 2 * len(STRATEGIES)
+
+# Dal kosulu turleri: ajan hangi stratejinin eksik dali acabilecegini buradan gorebilir
+BRANCH_FEATURES = (
+    "int_const",    # x == 7, x > 10        -> literal, boundary
+    "zero_neg",     # x < 0, x == 0         -> zero, negative
+    "str_const",    # s == "a", s.startswith(...)
+    "len",          # len(x) > 3            -> large, small
+    "type_check",   # isinstance(x, int)    -> mixed
+    "membership",   # c in "aeiou"          -> literal
+    "none",         # x is None
+    "truthiness",   # if not lst            -> zero (bos deger)
+    "modulo",       # n % 2 == 0            -> special
+    "loop",         # for / while: dongu hic girilmedi ya da hep girildi
+)
+OBS_DIM_BRANCH = OBS_DIM + len(BRANCH_FEATURES) + 1
+_STR_METHODS = {"startswith", "endswith", "isdigit", "isalpha", "isalnum", "isupper", "islower",
+                "isspace", "istitle"}
+
+
+def branch_conditions(source: str) -> dict[int, frozenset[str]]:
+    """Dal kaynagi olan satir (if/elif/while/for; coverage.py'nin yay kaynagi) -> kosul turleri."""
+    out: dict[int, frozenset[str]] = {}
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, (ast.For, ast.AsyncFor)):
+            out[node.lineno] = frozenset({"loop"})
+        elif isinstance(node, (ast.If, ast.While)):
+            found = _condition_kinds(node.test)
+            if isinstance(node, ast.While):
+                found.add("loop")
+            out[node.lineno] = frozenset(found)
+    return out
+
+
+def _condition_kinds(test: ast.expr) -> set[str]:
+    found: set[str] = set()
+    parts = test.values if isinstance(test, ast.BoolOp) else [test]
+    for part in parts:
+        bare = part.operand if isinstance(part, ast.UnaryOp) and isinstance(part.op, ast.Not) else part
+        if isinstance(bare, (ast.Name, ast.Attribute, ast.Subscript)):
+            found.add("truthiness")
+    for node in ast.walk(test):
+        if isinstance(node, ast.Compare):
+            for v in (node.left, *node.comparators):
+                if not _is_constant(v):
+                    continue
+                c = _constant(v)
+                if isinstance(c, str):
+                    found.add("str_const")
+                elif c is None:
+                    found.add("none")
+                elif isinstance(c, (int, float)) and not isinstance(c, bool):
+                    found.add("zero_neg" if c <= 0 else "int_const")
+            if any(isinstance(op, (ast.In, ast.NotIn)) for op in node.ops):
+                found.add("membership")
+        elif isinstance(node, ast.Call):
+            func = node.func
+            name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else ""
+            if name == "len":
+                found.add("len")
+            elif name in ("isinstance", "type", "callable", "hasattr"):
+                found.add("type_check")
+            elif name in _STR_METHODS:
+                found.add("str_const")
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
+            found.add("modulo")
+    return found
+
+
+def _is_constant(node: ast.expr) -> bool:
+    return isinstance(node, ast.Constant) or (
+        isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub) and isinstance(node.operand, ast.Constant))
+
+
+def _constant(node: ast.expr):
+    """Sabitin degeri; eksi isaretli sayi dahil."""
+    if isinstance(node, ast.UnaryOp):
+        return -node.operand.value if isinstance(node.operand.value, (int, float)) else None
+    return node.value
 
 
 def _to_test(target: Target, args: tuple, strategy: str, result: CallResult,

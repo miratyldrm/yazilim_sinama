@@ -30,7 +30,7 @@ class EvaluationWorker(QThread):
 
     def run(self) -> None:
         try:
-            from app.models.rl.agent import as_policy, generate_for_dataset, load_agent
+            from app.models.rl.agent import as_policy, generate_for_dataset, load_agent, uses_branch_features
             from app.models.rl.env import TestGenEnv
             from app.models.test_runner import TestRunner, aggregate
 
@@ -38,9 +38,11 @@ class EvaluationWorker(QThread):
             seed = cfg.get("rl.seed")
             samples = load_dataset(self.dataset, limit=self.limit)
             model_path = Path(cfg.path("paths.models_dir")) / self.model_file
-            policies = [("dqn", as_policy(load_agent(model_path))), ("rastgele", None)]
+            model = load_agent(model_path)
+            policies = [("dqn", as_policy(model)), ("rastgele", None)]
             runner = TestRunner(mutation=self.mutation)
-            env = TestGenEnv(samples, seed=seed)
+            # ortamin gozlemi modelinkiyle ayni olmali (dal ozellikleriyle egitilmis modeller)
+            env = TestGenEnv(samples, seed=seed, branch_features=uses_branch_features(model))
             total, summaries = len(samples) * len(policies), {}
             try:
                 for index, (label, policy) in enumerate(policies):

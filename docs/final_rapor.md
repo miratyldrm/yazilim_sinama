@@ -12,7 +12,7 @@
 Bu projede Python kaynak kodu için pekiştirmeli öğrenme (RL) ile birim testi üreten ve üretilen testlerin kalitesini
 ölçen bir PySide6 masaüstü uygulaması geliştirdik. Uygulama; çağrı grafiği çıkarır (US1), 10'dan fazla kod metriği
 hesaplar (US2), DQN ajanıyla test üretir ve satır/dal kapsamını raporlar (US3, US4), mutation score, test süresi ve
-derleme oranını ölçer (US5) ve dört veri seti üzerinde toplu deney yapar (US6). Proje 145 otomatik testle (26'sı white box) doğrulanmış,
+derleme oranını ölçer (US5) ve dört veri seti üzerinde toplu deney yapar (US6). Proje 147 otomatik testle (26'sı white box) doğrulanmış,
 SonarQube ve lizard ile ölçülmüş ve PyInstaller ile `.exe` olarak paketlenmiştir.
 
 **Ana bulgu:** Ajan geçerli, derlenen ve geçen testler üretiyor ve yalnızca import'a göre kapsamı belirgin artırıyor
@@ -208,7 +208,7 @@ Geliştirme setinde (TestGenEvalLite, 18 örnek, Hafta 7, tek seed) DQN %33,7, r
 ## 5. Kalite Güvencesi
 
 ### 5.1 Testler
-145 otomatik test (pytest + pytest-qt): TestRunner, mutation, RL ortamı ve ödülü, çağrı grafiği, metrikler, tüm ekranlar.
+147 otomatik test (pytest + pytest-qt): TestRunner, mutation, RL ortamı ve ödülü, çağrı grafiği, metrikler, tüm ekranlar.
 Arayüz testleri `QT_QPA_PLATFORM=offscreen` ile çalışır.
 - **Black box:** STD dokümanı (`docs/std_test_dokumani.md`) 10 test case'i gereksinimlere eşler (şartname en az 5 ister).
 - **White box** (`tests/test_white_box.py`, `docs/white_box_testler.md`, şartname en az 3 ister): 4 birim, 26 test case.
@@ -243,6 +243,15 @@ Bu bölüm raporun en önemli bölümüdür, çünkü sonuç beklentimizin aksin
    Kapsanmayan satırların üçte ikisi ajanın hiç ulaşamadığı sınıf metotlarında; girdi stratejisi bunları etkileyemez. Ajanın gerçekten etkileyebildiği hedef fonksiyonların da yalnızca dörtte biri kapsanıyor: sympy/django fonksiyonları ifade ve nesne bekliyor, int/str/list girdileri erken bir tür kontrolünde ya da istisnada kalıyor. İki politika her kategoride 0,6 puan içinde. (Bu tablo satırları örnekler üzerinden toplar; Bölüm 4.2'deki %32,0 ise örnek başına kapsamın ortalamasıdır, küçük modüller orada daha çok ağırlık taşır.)
 3. **Küçük ve farklı eğitim seti.** Ajan yalnızca 28 geliştirme örneğinde eğitildi ve notlara göre sympy modüllerinde öğrendiği strateji sırası küçük fonksiyonlara taşınmadı; öğrendiği strateji sırası küçük HumanEval fonksiyonlarına taşınmıyor (genelleme yok).
 4. **Rastgele baseline zaten güçlü.** 11 stratejinin çoğu faydalı olduğu için rastgele seçim de hızla yüksek kapsama ulaşıyor; öğrenilecek marjin dar.
+
+**Denenen iyileştirme: dal koşulu özellikleri (Hafta 9, olumsuz sonuç).** Neden 1 ve 3'e karşı gözleme kod bilgisi eklendi: hedef fonksiyonda henüz kapsanmamış dalların koşul türleri (sabitle karşılaştırma, sıfır/negatif, string, `len`, tür kontrolü, `in`, `None`, doğruluk, mod, döngü; `env.BRANCH_FEATURES`, 11 ek değer). Ajanlar aynı düzende yeniden eğitildi (`experiments.py --branch-features --tag dal --no-mutation`, 3 seed) ve aynı çalıştırmadaki rastgele ile karşılaştırıldı:
+
+   | Satır kapsamı | Rastgele | DQN (dal özellikli) | Ana deneydeki DQN |
+   |---|---|---|---|
+   | TestGenEval (73 örnek) | %32,0 ± 0,09 | %31,8 ± 0,11 | %32,0 ± 0,30 |
+   | HumanEval (163 örnek, eğitimsiz) | %93,5 ± 0,50 | %90,6 ± 0,94 | %92,9 ± 0,53 |
+
+   TestGenEval'de fark yok; HumanEval'de ajan rastgeleden 2,9 puan (dal kapsamında 6,4 puan) geride ve tam kapsanan örnek 131'den 117'ye düştü. Ek özellikler 28 örneklik eğitim setine daha çok uyum sağladı ve genellemeyi bozdu. Bu, Neden 3'ü (eğitim seti küçük) destekler. Seçenek kodda kalmıştır (`rl.branch_features`, varsayılan kapalı); ana sonuçlar ve uygulamadaki model değişmemiştir. CSV'ler: `docs/results/ablation/`.
 
 Şartnamede "RL yakınsamıyor" riski öngörülmüş ve önlem olarak rastgele baseline ile karşılaştırmanın raporlanması planlanmıştı; sonuç bu şekilde raporlanmıştır.
 
