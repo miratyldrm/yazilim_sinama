@@ -61,9 +61,9 @@ Source Monitor (Campwood Software) **Python'u desteklemiyor**. Desteklediği dil
 
 ## 3. Test kapsamı (coverage.py)
 
-`python -m coverage run --source=app -m pytest` ile 125 test, **%89 satır kapsamı** (25 Kasım 2026, commit `722f055` + açık PR'lar). 24 Ekim'deki %93 yalnızca ilk 14 testin ölçümüydü.
+`python -m coverage run --source=app -m pytest` ile 119 test, **%89 satır kapsamı** (27 Kasım 2026, `main` commit `43cd9c5`). 24 Ekim'deki %93 yalnızca ilk 14 testin ölçümüydü.
 
-Kapsamı düşük dosyalar: `app/main.py` %0 (giriş noktası), `app/models/rl/sandbox_worker.py` %20 (ayrı süreçte çalışıyor, coverage bu süreci görmüyor), `app/controllers/training_controller.py` %68, `app/models/rl/inputs.py` %82, `app/views/main_window.py` %86. Diğer tüm dosyalar %94 ve üzeri.
+Kapsamı düşük dosyalar: `app/main.py` %0 (giriş noktası), `app/models/rl/sandbox_worker.py` %20 (ayrı süreçte çalışıyor, coverage bu süreci görmüyor), `app/controllers/evaluation_controller.py` %62, `app/controllers/training_controller.py` %68, `app/models/rl/inputs.py` %82, `app/views/main_window.py` %87. Diğer tüm dosyalar %89 ve üzeri.
 
 ## 4. Güncel lizard ölçümü (25 Kasım 2026)
 

@@ -3,7 +3,7 @@
 **Proje:** Reinforcement Learning ile Otomatik Test Case Hazırlama
 **Sürüm:** v0.1 (25 Kasım 2026) · **Hazırlayan:** Kişi B
 **Test ortamı:** Windows 11, Python 3.11 (`.venv`), PySide6, pytest 
-**Otomatik çalıştırma:** `QT_QPA_PLATFORM=offscreen .venv/Scripts/python -m pytest` → **125 test geçti**
+**Otomatik çalıştırma:** `QT_QPA_PLATFORM=offscreen .venv/Scripts/python -m pytest` → **119 test geçti**
 
 ## 1. Amaç ve kapsam
 Bu doküman, şartnamedeki fonksiyonel gereksinimlerin (US1–US6) hangi test case'leriyle doğrulandığını
@@ -104,6 +104,6 @@ Elle çalıştırma için uygulamayı başlatın: `.venv\Scripts\python -m app.m
   `tests/test_mutation.py::test_infinite_loop_mutant_times_out`
 
 ## 4. Sonuç
-Otomatik testlerin tamamı (125) 25 Kasım 2026'da geçti. Elle çalıştırma sonuçları ve ekran görüntüleri
+Otomatik testlerin tamamı (119) 27 Kasım 2026'da geçti. Elle çalıştırma sonuçları ve ekran görüntüleri
 (`docs/screenshots/`) final raporda yer alacak; TC-05 ve TC-08 gerçek deney verisiyle de bir kez elle
 doğrulanmalıdır.
