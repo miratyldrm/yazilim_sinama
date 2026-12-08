@@ -75,7 +75,11 @@ pytest-qt (arayüz testleri), PyInstaller (paketleme).
 düğümler vurgulanır, harici çağrılar (print, len…) isteğe bağlı gösterilir. radon ile LOC, LLOC, SLOC, yorum, boş satır,
 CC (toplam/ortalama/maks.), MI ve Halstead metrikleri hesaplanır.
 
-*TODO: ekran görüntüleri — Kaynak Kod, Çağrı Grafiği, Metrikler (`docs/screenshots/`).*
+![Kaynak Kod ekranı](screenshots/kaynak_kod.png)
+
+![Çağrı Grafiği ekranı](screenshots/cagri_grafigi.png)
+
+![Metrikler ekranı](screenshots/metrikler.png)
 
 ### 3.2 RL ile test üretimi (US3)
 **Ortam (`TestGenEnv`, Gymnasium).** Bir bölüm, bir kod örneği için test paketi oluşturmaktır.
@@ -93,7 +97,7 @@ grafiğiyle izlenebilir.
 
 **Baseline:** Aynı ortamda, aynı seed ile eylemleri rastgele seçen politika.
 
-*TODO: ekran görüntüsü — RL Eğitimi ekranı.*
+![RL Eğitimi ekranı](screenshots/rl_egitimi.png)
 
 ### 3.3 Ölçüm (US4, US5)
 `TestRunner` kaynak ve testleri geçici klasöre yazar, `coverage run --branch -m pytest` ile ayrı süreçte çalıştırır ve şunları verir:
@@ -101,7 +105,7 @@ satır/dal kapsamı, fonksiyon bazlı kapsam, test sonuçları (JUnit), süre, d
 (öldürülen + zaman aşımı) / toplam mutant; çalıştırma başına en çok 30 mutant, seed'li ve tekrarlanabilir seçim; kapsanmayan
 satırlardaki mutantlar çalıştırılmadan "hayatta" sayılır. Toplu ölçümde `aggregate` derleme oranını, geçme oranını ve ortalamaları verir.
 
-*TODO: ekran görüntüsü — Sonuçlar ekranı (RL ve rastgele karşılaştırması).*
+![Sonuçlar ekranı: RL ve rastgele karşılaştırması (HumanEval, 10 örnek)](screenshots/sonuclar.png)
 
 ### 3.4 Toplu deneyler (US6)
 `scripts/experiments.py` TestGenEval'in çalıştırılabilir alt kümesinde 3 seed × 20 000 adımlık DQN eğitir, aynı seed ile

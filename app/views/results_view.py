@@ -18,9 +18,9 @@ CARD_TITLES = {
     "mutation": "Mutation score % (RL)",
 }
 COLUMNS = [
-    ("label", "Politika"), ("runs", "Örnek"), ("compile_rate", "Derleme %"), ("pass_rate", "Geçen test %"),
-    ("line_coverage", "Satır %"), ("branch_coverage", "Dal %"), ("mutation_score", "Mutation %"),
-    ("tests", "Test / örnek"), ("duration", "Süre (sn)"),
+    ("label", "Politika"), ("runs", "Örnek"), ("compile_rate", "Derleme"), ("pass_rate", "Geçen %"),
+    ("line_coverage", "Satır %"), ("branch_coverage", "Dal %"), ("mutation_score", "Mutation"),
+    ("tests", "Test/örn."), ("duration", "Süre (sn)"),
 ]
 PERCENT = {"compile_rate", "pass_rate"}  # 0-1 olarak gelir, ekranda 0-100
 LABELS = {"dqn": "RL (DQN)", "rastgele": "Rastgele (baseline)"}
@@ -69,6 +69,7 @@ class ResultsView(QWidget):
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
         self.table.setMaximumHeight(110)
 
         self.figure = Figure(figsize=(6, 3), tight_layout=True)
