@@ -12,12 +12,12 @@
 Bu projede Python kaynak kodu için pekiştirmeli öğrenme (RL) ile birim testi üreten ve üretilen testlerin kalitesini
 ölçen bir PySide6 masaüstü uygulaması geliştirdik. Uygulama; çağrı grafiği çıkarır (US1), 10'dan fazla kod metriği
 hesaplar (US2), DQN ajanıyla test üretir ve satır/dal kapsamını raporlar (US3, US4), mutation score, test süresi ve
-derleme oranını ölçer (US5) ve dört veri seti üzerinde toplu deney yapar (US6). Proje 119 otomatik testle doğrulanmış,
+derleme oranını ölçer (US5) ve dört veri seti üzerinde toplu deney yapar (US6). Proje 145 otomatik testle (26'sı white box) doğrulanmış,
 SonarQube ve lizard ile ölçülmüş ve PyInstaller ile `.exe` olarak paketlenmiştir.
 
 **Ana bulgu:** Ajan geçerli, derlenen ve geçen testler üretiyor ve yalnızca import'a göre kapsamı belirgin artırıyor
 (TestGenEval test setinde satır +8,1 puan, dal +9,5 puan). Ancak **DQN, rastgele girdi seçen baseline'ı geçemedi**:
-TestGenEval'de ikisi de %32,0 satır kapsamına ulaştı, HumanEval'de DQN %91,9 ile rastgelenin (%93,9) biraz altında kaldı.
+TestGenEval'de ikisi de %32,0 satır kapsamına ulaştı, HumanEval dış testinde DQN %92,9 ile rastgelenin (%93,5) biraz altında kaldı.
 Bu sonucun nedenlerini ve sınırlarını Bölüm 6'da tartışıyoruz.
 
 ## 1. Giriş
@@ -46,7 +46,7 @@ fonksiyon için hangi girdilerle test yazılacağını bir RL ajanına öğretme
 | TestGenEvalLite | geliştirme | 175 | ödül ayarı |
 | TestGenEval | ana deney | 1420 | gerçek açık kaynak depolarından modüller |
 | HumanEval | dış test | 164 | tek fonksiyonluk bağımsız problemler |
-| 67_Python_Code_Small | dış test | – | *TODO: kaynağı bulunamadıysa bunu açıkça yaz* |
+| 67_Python_Code_Small | dış test | – | herkese açık bir kaynağı bulunamadı, **bu veri setiyle deney yapılmadı** |
 
 ## 2. Sistem Tasarımı
 
@@ -118,7 +118,8 @@ RL ve rastgele üretimi test setinde ölçer. Sonuçlar CSV olarak kaydedilir ve
 ### 4.1 Deney düzeneği
 - **TestGenEval:** 1420 örneğin 101'i çalıştırılabilir (aşağıda). Geliştirme (eğitim) 28 örnek, **test 73 örnek (eğitimde hiç görülmedi)**.
   3 seed. Ölçüm: pytest + coverage.py + mutation (en çok 30 mutant).
-- **HumanEval:** TestGenEvalLite'ta eğitilen ajan, görmediği 163 problemde rastgele üretimle karşılaştırıldı.
+- **HumanEval (dış test):** TestGenEval'de eğitilen aynı 3 ajan, yeniden eğitilmeden 163 problemde aynı düzenle
+  (import, rastgele, DQN; aynı seed'ler, mutation) ölçüldü (`scripts/experiments.py --external HumanEval`).
 - Yalnızca import: testsiz taban çizgisi (modülü import edince kapsanan satırlar).
 
 | TestGenEval elenme nedeni | Örnek |
@@ -139,29 +140,52 @@ RL ve rastgele üretimi test setinde ölçer. Sonuçlar CSV olarak kaydedilir ve
 
 Örnek × seed bazında DQN 20 durumda önde, 43 durumda geride, 156 durumda eşit. DQN aynı kapsama biraz daha az adımda (12,9 / 13,4) ulaşıyor.
 
-*TODO: bu tabloyu gerçek CSV'den (`TestGenEval_summary.csv`) doğrula ve Deney Raporu ekran görüntüsünü ekle.*
+Tablo `docs/results/TestGenEval_summary.csv` ile karşılaştırıldı (satır 32,04 / 32,01, dal 10,17 / 9,99, mutation 4,26 / 4,33).
+Depo bazında satır kapsamı (import → rastgele / DQN): django 31,2 → 49,6 / 49,6; pytest 35,6 → 38,3 / 38,2;
+sympy 20,8 → 29,6 / 29,6; matplotlib 20,2 → 26,8 / 26,7; sphinx 17,3 → 22,1 / 22,1; astropy 18,4 → 23,2 / 23,3;
+seaborn 23,3 → 35,0 / 31,7. İki politika arasındaki fark seaborn dışında 0,1 puanı geçmiyor; seaborn'daki −3,3 puan
+tek bir örneğe ait.
 
-### 4.3 HumanEval ve geliştirme seti
+### 4.3 HumanEval dış testi (163 örnek, 3 seed)
 
-| Veri seti | Politika | Derleme | Geçen | Satır | Dal | Tam kapsanan |
-|---|---|---|---|---|---|---|
-| TestGenEvalLite (eğitim, 18) | DQN | 100% | 100% | 33,7% | 8,0% | 0 |
-| | rastgele | 100% | 100% | 33,1% | 7,0% | 0 |
-| HumanEval (görülmedi, 163) | DQN | 100% | 100% | 91,9% | 80,6% | 124 |
-| | rastgele | 100% | 100% | 93,9% | 85,3% | 133 |
+164 problemin 163'ü kullanıldı (`humaneval_160` `eval` kullandığı için çağrılmıyor). Sonuçlar
+`docs/results/HumanEval_summary.csv` içinde ve Deney Raporu ekranında da seçilebiliyor.
+
+| Politika | Derleme | Geçen test | Satır | Dal | Mutation | Tam kapsanan | Test/örnek |
+|---|---|---|---|---|---|---|---|
+| yalnızca import | 100% | – | 24,6% | 0,0% | – | 0 | 0 |
+| rastgele | 100% | 100% | 93,5% ± 0,50 | 84,6% ± 0,65 | 64,0% ± 0,97 | 131 | 1,6 |
+| DQN | 100% | 100% | 92,9% ± 0,53 | 83,3% ± 1,67 | 65,7% ± 1,42 | 128,7 | 1,5 |
+
+Örnek × seed bazında DQN 32 durumda önde, 41 durumda geride, 416 durumda eşit. Hiç test çıkarılmadı, zaman aşımı yok.
+Küçük fonksiyonlarda üretilen testler kodun neredeyse tamamını çalıştırdığı için mutation score TestGenEval'deki %4,3'e
+göre çok yüksek; DQN'in buradaki 1,7 puanlık üstünlüğü seed'ler arası sapmanın biraz üstünde ama satır kapsamındaki
+0,6 puanlık geride kalışla birlikte düşünülünce iki politika pratikte eşit.
+
+Geliştirme setinde (TestGenEvalLite, 18 örnek, Hafta 7, tek seed) DQN %33,7, rastgele %33,1 satır kapsamına ulaşmıştı.
 
 ### 4.4 Yorum
 1. **Üretilen testlerin kalitesi:** Tüm testler derleniyor ve geçiyor (yeniden çalıştırmada geçmeyen 7 test 438 üretimden çıkarıldı). Kapsam yalnızca import'a göre belirgin artıyor.
-2. **RL baseline'ı geçemedi.** TestGenEval'de fark yok (%32,0 / %32,0); Lite'ta 0,6 puan önde (gürültü düzeyi); görmediği HumanEval'de 2 puan geride.
+2. **RL baseline'ı geçemedi.** TestGenEval'de fark yok (%32,0 / %32,0); Lite'ta 0,6 puan önde (gürültü düzeyi); görmediği HumanEval'de 0,6 puan geride (3 seed, sapma ±0,5).
 3. **Mutation score düşük (%4,3).** Üretilen testler regresyon testidir (dönüş değerini sabitler) ve modüllerin yalnızca küçük bir kısmını çalıştırır; rastgele seçilen 30 mutantın çoğu hiç çalıştırılmayan satırlardadır.
 4. **Mutation maliyeti:** Büyük modüllerde örnek başına ortalama 45 sn; deney süresinin neredeyse tamamı mutation (~6,5 saat).
 
 ## 5. Kalite Güvencesi
 
 ### 5.1 Testler
-119 otomatik test (pytest + pytest-qt): TestRunner, mutation, RL ortamı ve ödülü, çağrı grafiği, metrikler, tüm ekranlar.
-STD dokümanı (`docs/std_test_dokumani.md`) 10 test case'i gereksinimlere eşler (şartname en az 5 ister).
-Arayüz testleri `QT_QPA_PLATFORM=offscreen` ile çalışır. *TODO: white box test case'lerinin işaretlenmesi (#25, Kişi A).*
+145 otomatik test (pytest + pytest-qt): TestRunner, mutation, RL ortamı ve ödülü, çağrı grafiği, metrikler, tüm ekranlar.
+Arayüz testleri `QT_QPA_PLATFORM=offscreen` ile çalışır.
+- **Black box:** STD dokümanı (`docs/std_test_dokumani.md`) 10 test case'i gereksinimlere eşler (şartname en az 5 ister).
+- **White box** (`tests/test_white_box.py`, `docs/white_box_testler.md`, şartname en az 3 ister): 4 birim, 26 test case.
+  Test case'ler kaynak koddaki karar noktalarından türetildi (dal kapsamı ve temel yol testi); her birimde
+  yalnızca bu testlerle %100 dal kapsamına ulaşılıyor.
+
+| ID | Birim | Araç | Örnek yol |
+|---|---|---|---|
+| WB-1 | Ödül (`reward.Progress.gain`, `compute`) | pytest | eksik satır tabanı 0 iken sıfıra bölme yok; `count` kazancı 1,0'da kesilir |
+| WB-2 | Ortam adımı (`TestGenEnv.step`) | pytest | tam kapsam ve adım sınırı aynı adımda: bölüm "kesildi" değil "bitti" sayılır |
+| WB-3 | RL eğitim ekranı (`TrainingView`) | pytest-qt | veri seti yokken başlat sinyali gönderilmez (`qtbot.assertNotEmitted`) |
+| WB-4 | Deney raporu hükmü (`verdict`) | pytest | fark seed'ler arası sapmanın içindeyse "anlamlı fark yok" |
 
 ### 5.2 Statik analiz
 - **SonarQube** (Community Build 26.10, Java 21): 24 Ekim ölçümünde Quality Gate geçti, 0 bug, 0 güvenlik açığı, 0 code smell, A/A/A notları. *TODO: güncel kod için taramayı yenile ve ekran görüntüsü ekle.*
@@ -172,7 +196,16 @@ Arayüz testleri `QT_QPA_PLATFORM=offscreen` ile çalışır. *TODO: white box t
 Bu bölüm raporun en önemli bölümüdür, çünkü sonuç beklentimizin aksine çıktı. Olası nedenler (hepsi doğrulanmış değil, yorumdur):
 
 1. **Eylem uzayı kapsamı belirlemiyor.** Ajan yalnızca girdi *stratejisi* seçer; hedef fonksiyonu ortam seçer (en çok eksik satırı olan). Küçük fonksiyonlarda (HumanEval) birkaç farklı girdi zaten tüm dalları kapsıyor, bu yüzden stratejiyi iyi seçmek ek kazanç sağlamıyor.
-2. **Kapsamı sınırlayan şey strateji değil, yapı.** Ortam şimdilik yalnızca modül düzeyi fonksiyonları çağırıyor, sınıf metotları hedef değil; yalnızca sınıf içeren 412 örnek hiç kullanılamadı ve kullanılan modüllerde de metotların kapsanmaması kapsamı sınırlıyor olabilir (*TODO: kapsanmayan satırların dağılımı ölçülmedi, yorum olarak bırakıldı*).
+2. **Kapsamı sınırlayan şey strateji değil, yapı.** Ortam yalnızca modül düzeyi fonksiyonları çağırıyor, sınıf metotları hedef değil; yalnızca sınıf içeren 412 örnek hiç kullanılamadı. Kullanılan 73 test örneğinde kapsanmayan satırların nerede olduğu ölçüldü (`scripts/coverage_gaps.py`, seed 0, `docs/results/TestGenEval_gaps.csv`):
+
+   | Satırın yeri | Satır | Kapsam (DQN / rastgele) | Kapsanmayanların payı |
+   |---|---|---|---|
+   | sınıf gövdesi (metotlar) | 22 306 | %22,3 / %22,4 | **%68,5** |
+   | hedef fonksiyon (ajanın çağırdığı) | 5 917 | %24,0 / %24,5 | %17,8 |
+   | hedef dışı fonksiyon (`_` ile başlayan, güvenli olmayan) | 3 886 | %11,3 / %11,9 | %13,6 |
+   | modül seviyesi | 1 329 | %97,6 / %97,6 | %0,1 |
+
+   Kapsanmayan satırların üçte ikisi ajanın hiç ulaşamadığı sınıf metotlarında; girdi stratejisi bunları etkileyemez. Ajanın gerçekten etkileyebildiği hedef fonksiyonların da yalnızca dörtte biri kapsanıyor: sympy/django fonksiyonları ifade ve nesne bekliyor, int/str/list girdileri erken bir tür kontrolünde ya da istisnada kalıyor. İki politika her kategoride 0,6 puan içinde. (Bu tablo satırları örnekler üzerinden toplar; Bölüm 4.2'deki %32,0 ise örnek başına kapsamın ortalamasıdır, küçük modüller orada daha çok ağırlık taşır.)
 3. **Küçük ve farklı eğitim seti.** Ajan yalnızca 28 geliştirme örneğinde eğitildi ve notlara göre sympy modüllerinde öğrendiği strateji sırası küçük fonksiyonlara taşınmadı; öğrendiği strateji sırası küçük HumanEval fonksiyonlarına taşınmıyor (genelleme yok).
 4. **Rastgele baseline zaten güçlü.** 11 stratejinin çoğu faydalı olduğu için rastgele seçim de hızla yüksek kapsama ulaşıyor; öğrenilecek marjin dar.
 
@@ -182,6 +215,7 @@ Bu bölüm raporun en önemli bölümüdür, çünkü sonuç beklentimizin aksin
 
 ## 7. Sınırlar
 - TestGenEval'de 1420 örneğin yalnızca 101'i çalıştırılabildi (çoğu sınıf içeren modül veya eksik paket).
+- 67_Python_Code_Small veri seti bulunamadığı için dört veri setinden üçüyle deney yapıldı (US6 kısmen karşılandı).
 - Test edilen kod üçüncü taraf paket kullanıyorsa ve paket kurulu değilse üretim başarısız olur; `.exe` içinde yalnızca standart kütüphane ve paketlenen kütüphaneler vardır.
 - Üretilen testler regresyon testidir; hatalı bir kodun mevcut davranışını da "doğru" kabul eder.
 - Mutation en çok 30 mutantla sınırlıdır; skor örneklemeye bağlıdır.

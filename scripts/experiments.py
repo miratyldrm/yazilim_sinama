@@ -6,14 +6,21 @@ egitimde, kalan test ornekleri yalnizca olcumde kullanilir. Her seed icin bir DQ
 egitilir; ajan, rastgele uretim ve yalnizca import ayni test orneklerinde TestRunner ile
 (pytest + coverage.py, istenirse mutation) olculur.
 
+Hafta 9: ``--external`` ile egitim yapilmaz; TestGenEval'de egitilmis ajanlar
+(``dqn_TestGenEval_s<seed>.zip``) dis test veri setinin kullanilabilir orneklerinin hepsinde
+ayni duzende (import, rastgele, DQN; ayni seed'ler, mutation) olculur.
+
     python scripts/experiments.py
     python scripts/experiments.py --seeds 3 --timesteps 20000 --no-mutation
+    python scripts/experiments.py --external HumanEval
 
-Cikti:
-    runs/experiments/usable_TestGenEval.json    alt kume ve elenme nedenleri
-    runs/experiments/TestGenEval_runs.csv       ornek x politika x seed
-    runs/experiments/TestGenEval_summary.csv    politika basina ortalama (seed'ler arasi std)
+Cikti (<veri_seti>: TestGenEval veya --external ile verilen):
+    runs/experiments/usable_<veri_seti>.json    alt kume ve elenme nedenleri
+    runs/experiments/<veri_seti>_runs.csv       ornek x politika x seed
+    runs/experiments/<veri_seti>_summary.csv    politika basina ortalama (seed'ler arasi std)
     runs/models/dqn_TestGenEval_s<seed>.zip
+
+Deney Raporu ekrani ayni dosyalari ``docs/results`` altinda da arar; repoya eklenen kopya oradadir.
 """
 from __future__ import annotations
 
@@ -30,7 +37,7 @@ sys.path.insert(0, str(ROOT))
 
 from app.core.config import ConfigManager  # noqa: E402
 from app.models.data_loader import CodeSample, load_dataset  # noqa: E402
-from app.models.rl.agent import as_policy, generate_for_dataset, train_dqn, usable_samples  # noqa: E402
+from app.models.rl.agent import as_policy, generate_for_dataset, load_agent, train_dqn, usable_samples  # noqa: E402
 from app.models.rl.env import TestGenEnv, render_tests  # noqa: E402
 from app.models.test_runner import TestRunner, aggregate  # noqa: E402
 
@@ -93,34 +100,41 @@ def main() -> None:
     ap.add_argument("--timesteps", type=int, default=cfg.get("rl.total_timesteps"))
     ap.add_argument("--limit", type=int, default=None, help="TestGenEval'den okunacak ornek (deneme icin)")
     ap.add_argument("--no-mutation", action="store_true")
+    ap.add_argument("--external", metavar="VERI_SETI", default=None,
+                    help="egitim yapma; TestGenEval ajanlarini bu veri setinde olc (ör. HumanEval)")
     args = ap.parse_args()
 
+    name = args.external or DATASET
     out_dir = cfg.path("paths.runs_dir") / "experiments"
     out_dir.mkdir(parents=True, exist_ok=True)
-    samples = load_dataset(DATASET, limit=args.limit)
+    samples = load_dataset(name, limit=args.limit)
     env = TestGenEnv(samples, seed=0)
     runner = TestRunner(mutation=not args.no_mutation)
     rows: list[dict] = []
     try:
         usable = usable_samples(env, samples)
-        dev, test = split(usable)
+        dev, test = ([], usable) if args.external else split(usable)
         reasons = collections.Counter(v.split(":", 1)[-1].strip()[:70] for v in env.unusable.values())
-        (out_dir / f"usable_{DATASET}.json").write_text(json.dumps({
+        (out_dir / f"usable_{name}.json").write_text(json.dumps({
             "total": len(samples), "usable": len(usable),
             "dev": [s.id for s in dev], "test": [s.id for s in test],
             "repos": collections.Counter(s.meta.get("repo") for s in usable),
             "unusable_reasons": reasons.most_common(),
         }, indent=2, ensure_ascii=False), encoding="utf-8")
-        print(f"{DATASET}: {len(samples)} ornek, {len(usable)} kullanilabilir "
+        print(f"{name}: {len(samples)} ornek, {len(usable)} kullanilabilir "
               f"(gelistirme {len(dev)}, test {len(test)})", flush=True)
 
         rows += [r | {"policy": "import", "seed": 0} for r in import_only(runner, test)]
         for seed in range(args.seeds):
             path = cfg.path("paths.models_dir") / f"dqn_{DATASET}_s{seed}"
-            result = train_dqn(dev, args.timesteps, seed=seed, save_path=path, env=TestGenEnv(dev, seed=seed))
-            print(f"seed {seed}: {result.timesteps} adim, {len(result.history)} bolum, "
-                  f"{result.duration:.0f} sn", flush=True)
-            for label, policy in (("dqn", as_policy(result.model)), ("rastgele", None)):
+            if args.external:
+                model = load_agent(path.with_suffix(".zip"))
+            else:
+                result = train_dqn(dev, args.timesteps, seed=seed, save_path=path, env=TestGenEnv(dev, seed=seed))
+                model = result.model
+                print(f"seed {seed}: {result.timesteps} adim, {len(result.history)} bolum, "
+                      f"{result.duration:.0f} sn", flush=True)
+            for label, policy in (("dqn", as_policy(model)), ("rastgele", None)):
                 # ayni seed: iki politika ayni ornek sirasini ve deger akisini gorur
                 for g in generate_for_dataset(env, test, policy, 1000 * seed, runner):
                     sample = next(s for s in test if s.id == g.sample_id)
@@ -131,17 +145,17 @@ def main() -> None:
         env.close()
 
     fields = ["policy", "seed"] + [k for k in rows[0] if k not in ("policy", "seed")]
-    with (out_dir / f"{DATASET}_runs.csv").open("w", newline="", encoding="utf-8") as f:
+    with (out_dir / f"{name}_runs.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
         w.writerows(rows)
     summary = [{"policy": p} | summarize_policy([r for r in rows if r["policy"] == p])
                for p in ("import", "rastgele", "dqn")]
-    with (out_dir / f"{DATASET}_summary.csv").open("w", newline="", encoding="utf-8") as f:
+    with (out_dir / f"{name}_summary.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(summary[0]))
         w.writeheader()
         w.writerows(summary)
-    print(f"\nCSV: {(out_dir / f'{DATASET}_summary.csv').relative_to(ROOT)}")
+    print(f"\nCSV: {(out_dir / f'{name}_summary.csv').relative_to(ROOT)}")
 
 
 def _print_summary(rows: list[dict]) -> None:

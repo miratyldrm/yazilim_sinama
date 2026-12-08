@@ -1,4 +1,4 @@
-# Kişi A: Hafta 1–8 notları
+# Kişi A: Hafta 1–9 notları
 
 ## Ortam (Hafta 1)
 
@@ -358,9 +358,55 @@ Depo bazında satır kapsamı (import → rastgele / DQN): django 31.2 → 49.6 
 - Mutation score düşük (%4.3). Testler regresyon testi (dönüş değerini sabitliyor) ve modüllerin yalnızca küçük bir kısmını çalıştırıyor. Rastgele seçilen 30 mutantın çoğu `no_coverage`.
 - Süre: üretim ve ölçüm örnek başına ~1.5 sn. Mutation ise büyük modüllerde örnek başına ortalama 45 sn sürüyor (her mutant ayrı süreçte sympy/django'yu yeniden import ediyor). Deney süresinin neredeyse tamamı mutation.
 
+## White box testler ve sonuçların raporlanması (Hafta 9)
+
+### White box testler (#25)
+
+`tests/test_white_box.py`, ayrıntı `docs/white_box_testler.md`. 4 birim, 26 test; test case'ler karar noktalarından türetildi, her birim yalnızca bu testlerle %100 dal kapsamında.
+
+| ID | Birim | Araç |
+|---|---|---|
+| WB-1 | `reward.Progress.gain`, `reward.compute` | pytest |
+| WB-2 | `TestGenEnv.step` (gain / sabır / adım sınırı / tam kapsam) | pytest |
+| WB-3 | `TrainingView.add_episode`, `_on_start`, `set_running` | pytest-qt |
+| WB-4 | `experiment_report.verdict` | pytest |
+
+Toplam test sayısı 119 → 145.
+
+### HumanEval dış testi
+
+`python scripts/experiments.py --external HumanEval`: eğitim yok; Hafta 8'deki `dqn_TestGenEval_s{0,1,2}.zip` ajanları HumanEval'in kullanılabilir 163 örneğinde aynı düzenle (import, rastgele, DQN, mutation) ölçüldü (~1 saat). Hafta 7'deki HumanEval ölçümü TestGenEvalLite ajanıyla, tek seed ve mutation'sızdı; bu onun yerini alır.
+
+| Politika (163 örnek) | Derleme | Geçen | Satır | Dal | Mutation | Tam kapsanan | Test | Adım |
+|---|---|---|---|---|---|---|---|---|
+| yalnızca import | 100% | – | 24.6% | 0.0% | – | 0 | 0 | – |
+| rastgele (3 seed) | 100% | 100% | 93.5% ± 0.50 | 84.6% ± 0.65 | 64.0% ± 0.97 | 131 | 1.6 | 4.4 |
+| DQN (3 seed) | 100% | 100% | 92.9% ± 0.53 | 83.3% ± 1.67 | 65.7% ± 1.42 | 128.7 | 1.5 | 4.3 |
+
+- Örnek × seed: DQN 32 önde, 41 geride, 416 eşit. Çıkarılan test ve zaman aşımı yok.
+- Sonuç Hafta 7 ile aynı yönde: satır ve dal kapsamında rastgele biraz önde, fark seed sapmasının hemen üstünde.
+
+### Kapsanmayan satırlar nerede?
+
+`python scripts/coverage_gaps.py` (TestGenEval test seti, seed 0, mutation kapalı): kapsanmayan satırları üst düzey tanıma göre sınıflandırır.
+
+| Satırın yeri | Satır | Kapsam DQN / rastgele | Kapsanmayanların payı |
+|---|---|---|---|
+| sınıf | 22306 | 22.3% / 22.4% | 68.5% |
+| hedef fonksiyon | 5917 | 24.0% / 24.5% | 17.8% |
+| hedef dışı fonksiyon | 3886 | 11.3% / 11.9% | 13.6% |
+| modül seviyesi | 1329 | 97.6% / 97.6% | 0.1% |
+
+Açık konulardaki "en büyük kazanç sınıf desteğinde" tahmini doğrulandı: eksiklerin üçte ikisi ajanın çağıramadığı metotlarda. Hedef fonksiyonların da yalnızca dörtte biri kapsanıyor; girdi türleri (ifade, nesne) ikinci darboğaz.
+
+### Teslim dosyaları
+
+- Deney sonuçları `docs/results/` altına kopyalandı (`runs/` git'e girmiyor). Deney Raporu ekranı ve `.exe` bu kopyayı okur.
+- `scripts/build_exe.ps1` olmayan `dqn_HumanEval.zip` yerine `dqn_TestGenEval_s0.zip` modelini ve `docs/results`'ı paketin yanına kopyalıyor.
+
 ## Açık konular
 - **RL ajanı rastgele üretimi geçemiyor** (Hafta 7 ve Hafta 8 tabloları). Final raporda risk olarak yazılmalı. Kalan sürede iyileştirme yapılacaksa en büyük kazanç sınıf desteğinde (aşağıda).
 - TestGenEval'de çalıştırılabilir alt küme (101/1420) kullanıldı (Hafta 8). Kapsam dışı kalanların nedenleri `runs/experiments/usable_TestGenEval.json` içinde.
 - Sınıf metotları hedef alınmıyor; yalnızca sınıf içeren 412 TestGenEval örneği bu yüzden kullanılamıyor.
-- 67_Python_Code_Small dosyalarının kaynağı.
+- 67_Python_Code_Small dosyalarının kaynağı bulunamadı; final raporda bu veri setiyle deney yapılmadığı yazıldı.
 - `requirements.txt`'teki `cosmic-ray` artık kullanılmıyor; Kişi B ile konuşulup kaldırılabilir.

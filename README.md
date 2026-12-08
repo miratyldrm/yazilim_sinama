@@ -18,7 +18,12 @@ python -m app.main        # arayüz
 pytest                    # testler
 python scripts/prepare_datasets.py                       # veri setleri -> data/processed
 python scripts/train_dqn.py --dataset TestGenEvalLite    # RL ajanı -> runs/models
+python scripts/experiments.py                            # ana deney (TestGenEval, ~6,5 saat) -> runs/experiments
+python scripts/experiments.py --external HumanEval       # dış test, TestGenEval ajanlarıyla
+python scripts/coverage_gaps.py                          # kapsanmayan satırların dağılımı
 ```
+
+Deney sonuçlarının repodaki kopyası `docs/results/` altındadır; Deney Raporu ekranı deney çalıştırılmamış makinede bunları gösterir. White box testler: `docs/white_box_testler.md`.
 
 ## Klasör Yapısı (MVC)
 
