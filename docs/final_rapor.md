@@ -54,7 +54,40 @@ fonksiyon için hangi girdilerle test yazılacağını bir RL ajanına öğretme
 MVC yapısı: `models/` (iş mantığı), `views/` (PySide6 ekranları), `controllers/` (view–model bağlantısı ve QThread işçileri),
 `core/` (Singleton `ConfigManager` ve `Logger`). Uzun işlemler (eğitim, karşılaştırma) QThread'de çalışır, arayüz donmaz.
 
-*TODO: mimari diyagramı (modeller, ekranlar, RL ortamı, TestRunner ilişkisi).*
+```mermaid
+flowchart LR
+    subgraph V["views (PySide6)"]
+        KV[Kaynak Kod] --- GV[Çağrı Grafiği] --- MV[Metrikler]
+        TV[RL Eğitimi] --- RV[Sonuçlar] --- EV[Deney Raporu]
+    end
+    subgraph C["controllers"]
+        AC[AnalysisController]
+        TC["TrainingController<br/>(QThread)"]
+        ECt["EvaluationController<br/>(QThread)"]
+    end
+    subgraph M["models"]
+        CG[call_graph] & MET[metrics]
+        subgraph RL["rl"]
+            ENV[TestGenEnv] --> SB["Sandbox<br/>(alt süreç, coverage API)"]
+            ENV --> IN[inputs: girdi stratejileri]
+            ENV --> RW[reward]
+            AG["agent: DQN<br/>(Stable-Baselines3)"] --> ENV
+        end
+        TR["TestRunner<br/>(alt süreç: pytest + coverage.py)"] --> MU[mutation]
+        DL[data_loader] & ER[experiment_report]
+    end
+    CORE["core: ConfigManager, Logger<br/>(Singleton)"]
+    KV & GV & MV --> AC --> CG & MET
+    TV --> TC --> AG
+    RV --> ECt --> AG
+    AG -- "üretilen testler" --> TR
+    EV --> ER
+    ER -. "CSV" .- EXP["scripts/experiments.py"]
+    EXP --> AG
+    M -.-> CORE
+```
+
+Akış: ajan her adımda bir girdi stratejisi seçer, ortam hedef fonksiyonu sandbox'ta çağırır ve kapsam artışını ödül olarak döndürür. Bölüm sonunda biriken testler pytest dosyasına yazılır ve raporlanan değerler (kapsam, mutation, süre, derleme) `TestRunner` ile ayrı süreçte ölçülür.
 
 ### 2.2 Kullanılan teknolojiler
 PySide6 + qt-material (arayüz), `ast` ve networkx (çağrı grafiği), radon (metrikler), pytest + coverage.py (ölçüm),
@@ -111,7 +144,9 @@ satırlardaki mutantlar çalıştırılmadan "hayatta" sayılır. Toplu ölçüm
 `scripts/experiments.py` TestGenEval'in çalıştırılabilir alt kümesinde 3 seed × 20 000 adımlık DQN eğitir, aynı seed ile
 RL ve rastgele üretimi test setinde ölçer. Sonuçlar CSV olarak kaydedilir ve uygulamadaki "Deney Raporu" ekranında gösterilir.
 
-*TODO: ekran görüntüsü — Deney Raporu ekranı.*
+![Deney Raporu ekranı: TestGenEval test seti](screenshots/deney_raporu.png)
+
+![Deney Raporu ekranı: HumanEval dış testi](screenshots/deney_raporu_humaneval.png)
 
 ## 4. Deneyler ve Sonuçlar
 
@@ -226,7 +261,22 @@ Bu bölüm raporun en önemli bölümüdür, çünkü sonuç beklentimizin aksin
 - **Süreç:** 30 GitHub issue, GitHub Projects panosu (Backlog / To Do / In Progress / Review / Done), özellik dalları ve pull request'lerle çalışıldı (`#31`–`#40`).
 - **Takvim:** Hafta 1–2 kurulum ve iskelet, Hafta 3–5 ölçüm altyapısı ve arayüz, Hafta 6–7 RL, Hafta 8 deneyler, Hafta 9 dokümantasyon ve paketleme.
 - **İş bölümü:** Kişi A RL, TestRunner, mutation, deneyler; Kişi B çağrı grafiği, metrikler, arayüz, kalite araçları, STD, şartname, rapor.
-- *TODO: haftalık iş dağılımı tablosu (`Haftalik_Is_Dagilimi.pdf`) ve gerçekleşen/planlanan karşılaştırması.*
+- **Planlanan ve gerçekleşen** (`Haftalik_Is_Dagilimi.pdf`; gerçekleşen tarih, işin `main`'e giren ilk commit'i):
+
+| Hafta (plan) | Kişi A planı | Gerçekleşen | Kişi B planı | Gerçekleşen |
+|---|---|---|---|---|
+| 1 (19–25 Eki) | ortam, 4 veri seti | 22 Eki | repo, Board, issue'lar, kalite araçları kontrolü, şartname taslağı | 22–24 Eki |
+| 2 (26 Eki–1 Kas) | TestRunner iskeleti | 22 Eki | US1 çağrı grafiği | 22 Eki |
+| 3 (2–8 Kas) | ConfigManager, Logger | 24 Eki | US2 metrikler, veri yükleyici, MVC | 22 Eki |
+| 4 (9–15 Kas) | pytest + coverage.py | 24 Eki | ana pencere, metrik ve graf ekranları | 24 Eki |
+| 5 (16–22 Kas) | mutation, süre, derleme oranı | 3 Kas | US4/US5 gösterimi | 19 Kas (Sonuçlar ekranı) |
+| 6 (23–29 Kas) | Env, ilk DQN | 14 Kas | QThread, RL eğitim ekranı | 19 Kas |
+| 7 (30 Kas–6 Ara) | ödül ayarı, RL ile cover rate | 14 Kas | baseline karşılaştırması, UI | 19 Kas, 30 Kas |
+| 8 (7–10 Ara) | TestGenEval ana deneyleri | 24 Kas | dış test, rapor ekranı | 25 Kas (ekran); HumanEval dış testi 8 Ara (Kişi A) |
+| 9 (11–16 Ara) | white box testler, sonuçların raporlanması | 8 Ara | STD, kalite raporları, şartname | 25 Kas |
+| Teslim | final rapor, sunum, demo | taslak 26 Kas | `.exe` | 25 Kas |
+
+  İşlerin çoğu plandan 1–3 hafta önce bitti; ilk dört haftanın altyapısı ilk iki haftada kuruldu. Plandan sapmalar: 67_Python_Code_Small dış testi yapılamadı (veri bulunamadı); HumanEval dış testi Kişi B'nin ekranı hazır olduktan sonra Kişi A tarafından ana deneyle aynı düzende yapıldı; Source Monitor yerine lizard kullanıldı.
 
 ## 9. Sonuç
 Uçtan uca çalışan bir sistem geliştirdik: kod analizi, RL ile test üretimi, çok yönlü ölçüm ve toplu deney, hepsi arayüzden ve paketlenmiş `.exe` olarak kullanılabiliyor. Deneyler, bu problemde basit bir DQN ajanının girdi stratejisi seçerek rastgele baseline'ı geçemediğini gösterdi; bu, sistemin başarısız olduğu anlamına gelmez, çünkü ürettiği testler derleniyor, geçiyor ve kapsamı anlamlı biçimde artırıyor. Sonucun bu denli dürüst ölçülebilmesi, ölçüm altyapısının (TestRunner, mutation, baseline) iyi çalıştığını da gösterir.
