@@ -1,7 +1,7 @@
 # Reinforcement Learning ile Otomatik Test Case Hazırlama
 
 **Yazılım Sınama dersi proje raporu**
-**Ekip:** Kişi A (RL, ölçüm, deneyler), Kişi B (metrik, arayüz, kalite, dokümantasyon) — *TODO: ad, soyad, numara*
+**Ekip:** Kişi A: Okan VAROL, 242802054 (RL, ölçüm, deneyler) · Kişi B: *TODO: ad, soyad, numara* (metrik, arayüz, kalite, dokümantasyon)
 **Teslim tarihi:** 17 Aralık 2026 · **Kod:** https://github.com/miratyldrm/yazilim_sinama
 
 > Bu metin taslaktır. `TODO` ile işaretli yerler (ekran görüntüsü, isimler, gerçek deney verisi) teslimden önce doldurulacak.
@@ -240,8 +240,8 @@ Arayüz testleri `QT_QPA_PLATFORM=offscreen` ile çalışır.
 | WB-4 | Deney raporu hükmü (`verdict`) | pytest | fark seed'ler arası sapmanın içindeyse "anlamlı fark yok" |
 
 ### 5.2 Statik analiz
-- **SonarQube** (Community Build 26.10, Java 21): 24 Ekim ölçümünde Quality Gate geçti, 0 bug, 0 güvenlik açığı, 0 code smell, A/A/A notları. *TODO: güncel kod için taramayı yenile ve ekran görüntüsü ekle.*
-- **Source Monitor** Python'u desteklemiyor (C++, C#, Java vb. destekler); aynı türde metrikler için **lizard** kullandık. 25 Kasım: 25 dosya, 210 fonksiyon, 2724 NLOC, ortalama CCN 4,0; CCN > 15 olan 5 fonksiyon (`mutation._points` 31, `inputs._kind_from_annotation` 25 vb.), bilinen bakım borcu.
+- **SonarQube** (Community Build 26.10, Java 21): 16 Aralık ölçümünde (3111 kod satırı) Quality Gate geçti; 0 bug, 0 güvenlik açığı, 0 security hotspot, 0 code smell, %0 tekrar, %88,5 kapsam, A/A/A notları. İlk taramadaki tek bulgu (S2245, `mutation.select` içinde tohumlu `random.Random`) yanlış pozitifti: RNG güvenlik için değil tekrarlanabilir örnekleme için kullanılıyor, kodda gerekçesiyle işaretlendi. Ekran görüntüsü: `docs/screenshots/sonarqube_guncel.png`.
+- **Source Monitor** Python'u desteklemiyor (C++, C#, Java vb. destekler); aynı türde metrikler için **lizard** kullandık. 16 Aralık: 25 dosya, 210 fonksiyon, 2724 NLOC, ortalama CCN 4,0; CCN > 15 olan 6 fonksiyon (`mutation._points` 31, `inputs._kind_from_annotation` 25 vb.), bilinen bakım borcu.
 - **coverage.py:** %89 satır kapsamı. Düşük dosyalar: `main.py` (giriş noktası), `sandbox_worker.py` (ayrı süreçte çalıştığı için coverage görmüyor).
 
 ## 6. Tartışma: RL neden baseline'ı geçemedi?

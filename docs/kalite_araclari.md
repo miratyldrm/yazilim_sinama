@@ -1,6 +1,6 @@
 # Kalite Araçları (#4)
 
-Durum: 24 Ekim 2026, commit `a100308` üzerinde ölçüldü.
+Durum: SonarQube ilk kez 24 Ekim 2026'da (commit `a100308`), son olarak 16 Aralık 2026'da (commit `ba71859` + S2245 işareti) ölçüldü.
 
 ## 1. SonarQube
 
@@ -10,14 +10,14 @@ Durum: 24 Ekim 2026, commit `a100308` üzerinde ölçüldü.
 
 | Bileşen | Konum |
 |---|---|
-| Temurin JDK 21 | `%USERPROFILE%\tools\jdk-21.0.12.1+1` |
+| Temurin JDK 21 | `%USERPROFILE%\tools\jdk-21.0.13.1+2` |
 | SonarQube | `%USERPROFILE%\tools\sonarqube-26.10.0.133078` |
 | sonar-scanner (kendi JRE'siyle) | `%USERPROFILE%\tools\sonar-scanner-8.2.0.6438-windows-x64` |
 
 **Sunucuyu başlatma** (PowerShell):
 
 ```powershell
-$env:SONAR_JAVA_PATH = "$env:USERPROFILE\tools\jdk-21.0.12.1+1\bin\java.exe"
+$env:SONAR_JAVA_PATH = "$env:USERPROFILE\tools\jdk-21.0.13.1+2\bin\java.exe"
 & "$env:USERPROFILE\tools\sonarqube-26.10.0.133078\bin\windows-x86-64\StartSonar.bat"
 ```
 
@@ -25,22 +25,26 @@ Birkaç dakika sonra http://localhost:9000 açılır. İlk girişte `admin / adm
 
 **Tarama:** `.\scripts\kalite_raporu.ps1 -Token <token>`. Ayarlar `sonar-project.properties` dosyasında; kapsam raporu `coverage.xml` üzerinden okunur.
 
-**Sonuç (24 Ekim 2026 ölçümü, commit `a100308`; RL ve ölçüm kodu eklenmeden önce — teslimden önce yenilenecek):**
+**Sonuç:**
 
-| Ölçüt | Değer |
-|---|---|
-| Quality Gate | Geçti (Sonar way) |
-| Bug | 0 |
-| Güvenlik açığı | 0 |
-| Security hotspot | 0 |
-| Code smell | 0 |
-| Tekrar eden satır | %0,0 |
-| Test kapsamı | %93,1 |
-| Güvenilirlik / Güvenlik / Bakım notu | A / A / A |
-| Kod satırı (ncloc) | 646 |
-| Cognitive complexity (toplam) | 69 |
+| Ölçüt | 24 Ekim (`a100308`) | 16 Aralık (`ba71859`) |
+|---|---|---|
+| Quality Gate | Geçti (Sonar way) | Geçti (Sonar way) |
+| Bug | 0 | 0 |
+| Güvenlik açığı | 0 | 0 (ilk taramada 1, yanlış pozitif; aşağıda) |
+| Security hotspot | 0 | 0 |
+| Code smell | 0 | 0 |
+| Tekrar eden satır | %0,0 | %0,0 |
+| Test kapsamı | %93,1 | %88,5 |
+| Güvenilirlik / Güvenlik / Bakım notu | A / A / A | A / A / A |
+| Kod satırı (ncloc) | 646 | 3111 |
+| Cognitive complexity (toplam) | 69 | 740 |
 
-Ekran görüntüsü: `docs/screenshots/sonarqube_genel.png`
+16 Aralık'taki ilk taramada tek bulgu `python:S2245` ("bu sözde rastgele sayı üretecinin güvenli olduğundan emin olun", `app/models/mutation.py`, `select`) idi. Burada `random.Random(seed)` bilerek kullanılıyor: amaç mutant alt kümesini tekrarlanabilir seçmek, güvenlik değil. Satır gerekçesiyle `# NOSONAR` olarak işaretlendi ve tarama yenilendi; işaret sunucuda değil kodda durduğu için temiz bir kurulumda da aynı sonuç çıkar.
+
+`kalite_raporu.ps1` artık sonar-scanner'ın stderr çıktısını hata saymıyor (PowerShell 5.1 bunu yapıp taramayı yarıda kesiyordu); başarı çıkış koduna göre değerlendiriliyor.
+
+Ekran görüntüsü: `docs/screenshots/sonarqube_genel.png` (24 Ekim), `docs/screenshots/sonarqube_guncel.png` (16 Aralık)
 
 ## 2. Source Monitor
 
@@ -65,7 +69,7 @@ Source Monitor (Campwood Software) **Python'u desteklemiyor**. Desteklediği dil
 
 Kapsamı düşük dosyalar: `app/main.py` %0 (giriş noktası), `app/models/rl/sandbox_worker.py` %20 (ayrı süreçte çalışıyor, coverage bu süreci görmüyor), `app/controllers/evaluation_controller.py` %62, `app/controllers/training_controller.py` %68, `app/models/rl/inputs.py` %82, `app/views/main_window.py` %87. Diğer tüm dosyalar %89 ve üzeri.
 
-## 4. Güncel lizard ölçümü (25 Kasım 2026)
+## 4. Güncel lizard ölçümü (25 Kasım 2026; 16 Aralık'ta aynı çıktı)
 
 Tam çıktı: `docs/lizard_raporu.txt` (`python -m lizard app`).
 
@@ -76,10 +80,10 @@ Tam çıktı: `docs/lizard_raporu.txt` (`python -m lizard app`).
 | Toplam NLOC | 468 | 2724 |
 | Ortalama NLOC / fonksiyon | 8,8 | 10,0 |
 | Ortalama CCN | 2,9 | 4,0 |
-| Eşik aşımı (CCN > 15) | 0 | **5 fonksiyon** (%3) |
+| Eşik aşımı (CCN > 15) | 0 | **6 fonksiyon** (%3) |
 
-Eşiği aşanlar (hepsi Kişi A'nın kodunda): `mutation.py::_points` (CCN 31), `inputs.py::_kind_from_annotation` (25), `make_value` (22), `_unsafe_functions` (20), `_literals` (18). Hepsi çok dallı `ast` düğüm ayrıştırıcıları; bölünürse okunurluk artar, ama davranışları testlerle kapsandığından (`mutation.py` %99) feature freeze sonrasına bırakılabilir. Raporda bilinen bir bakım borcu olarak yazılacak.
+Eşiği aşanlar (hepsi Kişi A'nın kodunda): `mutation.py::_points` (CCN 31), `inputs.py::_kind_from_annotation` (25), `make_value` (22), `_unsafe_functions` (20), `_literals` (18), `analyze` (18). (`analyze` önceki listede atlanmıştı; `lizard_raporu.txt` 6 uyarı gösteriyor.) Hepsi çok dallı `ast` düğüm ayrıştırıcıları; bölünürse okunurluk artar, ama davranışları testlerle kapsandığından (`mutation.py` %99) feature freeze sonrasına bırakılabilir. Raporda bilinen bir bakım borcu olarak yazılacak.
 
 ## 5. Yapılacaklar (#27)
-- [ ] SonarQube sunucusunu başlatıp taramayı yenilemek (`.\scripts\kalite_raporu.ps1 -Token <token>`), yeni ekran görüntüsünü `docs/screenshots/` altına koymak. Güncel kod 4 kat büyüdü, 24 Ekim'deki "0 code smell" sonucu değişmiş olabilir.
+- [x] SonarQube taramasını yenilemek (16 Aralık, `.\scripts\kalite_raporu.ps1 -Token <token>`); ekran görüntüsü `docs/screenshots/sonarqube_guncel.png`.
 - [ ] lizard çıktısının terminal ekran görüntüsünü `docs/screenshots/lizard.png` olarak eklemek (Source Monitor yerine).

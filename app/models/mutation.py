@@ -200,5 +200,6 @@ def select(mutants: list[tuple[Mutant, str]], limit: int | None, seed: int = 0) 
     """En fazla ``limit`` mutant; secim tekrarlanabilir, kaynak sirasi korunur."""
     if not limit or len(mutants) <= limit:
         return mutants
-    keep = sorted(random.Random(seed).sample(range(len(mutants)), limit))
+    # Tohumlu RNG bilerek: amac tekrarlanabilir ornekleme, guvenlik degil (Sonar S2245)
+    keep = sorted(random.Random(seed).sample(range(len(mutants)), limit))  # NOSONAR
     return [mutants[i] for i in keep]
