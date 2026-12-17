@@ -42,7 +42,7 @@ kendi `ast` tabanlı mutation modülü (`app/models/mutation.py`), PyTorch, Gymn
 ## 6. Kısıtlar ve Riskler
 | Risk | Önlem |
 |------|-------|
-| RL yakınsamıyor | **Gerçekleşti:** DQN eğitiliyor ve geçerli testler üretiyor, ancak rastgele üretimi geçemiyor. TestGenEval test setinde (73 örnek, 3 seed) satır kapsamı ikisinde de %32.0, mutation %4.3; HumanEval'de DQN %91.9, rastgele %93.9. Sonuç baseline karşılaştırmasıyla olduğu gibi raporlanır (`docs/kisi_a_notlar.md`). |
+| RL yakınsamıyor | **Gerçekleşti:** DQN eğitiliyor ve geçerli testler üretiyor, ancak rastgele üretimi geçemiyor. TestGenEval test setinde (73 örnek, 3 seed) satır kapsamı ikisinde de %32.0, mutation %4.3; HumanEval dış testinde (163 örnek, 3 seed) DQN %92.9, rastgele %93.5. Sonuç baseline karşılaştırmasıyla olduğu gibi raporlanır (`docs/kisi_a_notlar.md`). |
 | Mutation testi yavaş / mutmut Windows'ta çalışmıyor | **Çözüldü:** mutmut'un temel operatörleri `ast` ile uygulandı (`app/models/mutation.py`), mutant sayısı ve zaman aşımı sınırlı. Büyük modüllerde yine de örnek başına ortalama 45 sn sürer; TestGenEval deneyi bu yüzden ~6.5 saat. |
 | Source Monitor Python'u desteklemiyor | **Gerçekleşti:** Python desteği yok; lizard ile alternatif rapor üretildi (docs/kalite_araclari.md). |
 | SonarQube Java 17+ istiyor (makinede Java 8 var) | **Çözüldü:** 26.x sürümü Java 21 istiyor; taşınabilir JDK 21 ile kuruldu (docs/kalite_araclari.md). |

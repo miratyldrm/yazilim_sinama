@@ -101,6 +101,14 @@ def load_agent(path: str | Path):
     return DQN.load(Path(path), device="cpu")
 
 
+def uses_branch_features(model) -> bool:
+    """Model dal kosulu ozellikleriyle mi egitildi? Ortam ayni gozlemle kurulmali:
+    ``TestGenEnv(..., branch_features=uses_branch_features(model))``."""
+    from app.models.rl.env import OBS_DIM_BRANCH
+
+    return model.observation_space.shape[0] == OBS_DIM_BRANCH
+
+
 def as_policy(model) -> Policy:
     """Egitilmis modelin acgozlu (epsilon'suz) politikasi."""
     def policy(obs: np.ndarray) -> int:
@@ -190,12 +198,12 @@ def generate_tests(env: TestGenEnv, sample: CodeSample, policy: Policy | None = 
     episode = run_episode(env, policy, sample, seed)
     tests, module = list(env.tests), env.module_name
     code = render_tests(module, tests)
-    run = runner.run(sample.code, code, module)
+    run = runner.run(sample.code, code, module, sample.meta.get("paths", ()))
     broken = {c.name for c in run.test_cases if c.outcome in ("failed", "error")}
     kept = [t for i, t in enumerate(tests, 1) if f"test_{t.function}_{i}" not in broken]
     if broken and len(kept) < len(tests):
         code = render_tests(module, kept)
-        run = runner.run(sample.code, code, module)
+        run = runner.run(sample.code, code, module, sample.meta.get("paths", ()))
     return GenerationResult(sample.id, code, episode, run, dropped=len(tests) - len(kept))
 
 

@@ -17,7 +17,7 @@ Arayüz açmadan RL sandbox'ını (ayrı süreç), TestRunner'ı (pytest + cover
 ## Dondurulmuş uygulama için yapılan değişiklikler
 1. **`exe -m coverage|pytest`** (`app/main.py`): TestRunner ölçümü `sys.executable -m coverage ...` ile yapar. Paketlenmiş uygulamada `sys.executable` .exe'nin kendisidir; bu yüzden .exe `-m` ile çağrılınca arayüz açmak yerine modülü çalıştırır. Bunsuz ölçüm her seferinde yeni bir pencere açardı.
 2. **`multiprocessing.freeze_support()`**: RL sandbox'ı ayrı süreç açar.
-3. **`PROJECT_ROOT`** (`app/core/config.py`): paketlenmişken `data/`, `runs/`, `logs/` ve `config.json` .exe'nin yanında aranır. `build_exe.ps1` HumanEval veri setini ve eğitilmiş `dqn_HumanEval.zip` modelini oraya kopyalar (varsa).
+3. **`PROJECT_ROOT`** (`app/core/config.py`): paketlenmişken `data/`, `runs/`, `logs/` ve `config.json` .exe'nin yanında aranır. `build_exe.ps1` HumanEval veri setini, ana deneyde eğitilen `dqn_TestGenEval_s0.zip` modelini ve `docs/results` altındaki deney sonuçlarını (Deney Raporu ekranı için) oraya kopyalar.
 4. `app.spec`: pytest, coverage, pytest_timeout, qt_material, stable_baselines3, gymnasium tam olarak dahil edilir; pytest eklentileri entry-point'lerinden bulunduğu için paket metadata'ları da kopyalanır.
 
 ## Bilinen sınırlar

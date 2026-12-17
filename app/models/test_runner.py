@@ -20,6 +20,7 @@ import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -144,9 +145,12 @@ class TestRunner:
 
     def run_sample(self, sample: CodeSample, tests: str | None = None) -> RunResult:
         """Bir veri seti ornegini verilen testlerle (yoksa hazir testlerle) calistirir."""
-        return self.run(sample.code, (sample.tests or "") if tests is None else tests, sample.module_name)
+        return self.run(sample.code, (sample.tests or "") if tests is None else tests, sample.module_name,
+                        sample.meta.get("paths", ()))
 
-    def run(self, source: str, tests: str, module_name: str = "target") -> RunResult:
+    def run(self, source: str, tests: str, module_name: str = "target", paths: Sequence[str] = ()) -> RunResult:
+        """``paths``: test edilen modulun kendi importlari icin import yoluna eklenen klasorler
+        (conftest.py ile; PYTHONPATH ust surecten devralinmaz)."""
         result = RunResult()
         module_file = Path(*module_name.split(".")).with_suffix(".py")
         err = self._compile_error(source, module_file.as_posix()) or self._compile_error(tests, TEST_FILE)
@@ -160,6 +164,10 @@ class TestRunner:
         try:
             self._write_module(workdir, module_file, source)
             (workdir / TEST_FILE).write_text(tests, encoding="utf-8")
+            if paths:
+                (workdir / "conftest.py").write_text(
+                    f"import sys\n\nsys.path.extend(p for p in {list(paths)!r} if p not in sys.path)\n",
+                    encoding="utf-8")
             self._run_pytest(workdir, module_name, result)
             self._read_junit(workdir / "report.xml", result)
             self._read_coverage(workdir, module_file, result)
@@ -316,6 +324,8 @@ class TestRunner:
             d = workdir / f"_mutant{i}"
             self._write_module(d, module_file, source)
             shutil.copy(workdir / TEST_FILE, d / TEST_FILE)
+            if (workdir / "conftest.py").exists():
+                shutil.copy(workdir / "conftest.py", d / "conftest.py")
             dirs.put(d)
 
         def run_one(item: tuple[mut.Mutant, str]) -> None:

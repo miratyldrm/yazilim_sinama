@@ -26,5 +26,8 @@ if (-not $Token) {
 }
 Write-Host "3/3 SonarQube taraması..."
 $scanner = Get-ChildItem "$ToolsDir\sonar-scanner-*\bin\sonar-scanner.bat" | Select-Object -First 1
-& $scanner.FullName "-Dsonar.host.url=$SonarUrl" "-Dsonar.token=$Token"
+# PowerShell 5.1 stderr satirlarini hata sayar; sonucu cikis koduna bakarak degerlendir
+$ErrorActionPreference = "Continue"
+& $scanner.FullName "-Dsonar.host.url=$SonarUrl" "-Dsonar.token=$Token" 2>&1 | ForEach-Object { "$_" }
+if ($LASTEXITCODE -ne 0) { throw "sonar-scanner hata verdi (cikis kodu $LASTEXITCODE)" }
 Write-Host "Sonuç: $SonarUrl/dashboard?id=rl-test-generation"

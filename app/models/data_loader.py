@@ -73,7 +73,51 @@ def load_dataset(name: str, base_dir: Path = PROCESSED_DIR, limit: int | None = 
     return samples
 
 
+def import_root(path: str | Path) -> Path:
+    """Dosyanın import kökü: ``__init__.py`` içermeyen ilk üst klasör. ``proje/src/maze.py``
+    (src bir paket) için ``proje``; böylece dosyanın ``from src.x import`` ve ``import config``
+    gibi importları çözülür."""
+    root = Path(path).resolve().parent
+    while (root / "__init__.py").exists() and root.parent != root:
+        root = root.parent
+    return root
+
+
 def load_source_file(path: str | Path) -> CodeSample:
-    """Kullanıcının arayüzden seçtiği tek bir .py dosyası."""
-    p = Path(path)
-    return CodeSample(id=p.stem, dataset="dosya", code=p.read_text(encoding="utf-8"))
+    """Kullanıcının arayüzden seçtiği tek bir .py dosyası. RL için ``meta["paths"]``:
+    sandbox ve TestRunner'ın import yoluna eklenen proje kökü."""
+    p = Path(path).resolve()
+    root = import_root(p)
+    module = p.relative_to(root).with_suffix("").as_posix().replace("/", ".")
+    return CodeSample(id=module, dataset="dosya", code=p.read_text(encoding="utf-8"),
+                      module_name=module, meta={"paths": [str(root)], "file": str(p)})
+
+
+# Proje taramasında atlanan klasörler
+_SKIP_DIRS = {"tests", "test", "venv", "env", "build", "dist", "node_modules", "site-packages"}
+
+
+def project_files(root: str | Path) -> list[Path]:
+    """Bir projedeki test edilecek .py dosyaları (test dosyaları, sanal ortamlar, gizli ve
+    derleme klasörleri hariç)."""
+    root = Path(root).resolve()
+    files = []
+    for p in sorted(root.rglob("*.py")):
+        parts = p.relative_to(root).parts
+        if any(d.startswith((".", "_")) or d.lower() in _SKIP_DIRS for d in parts[:-1]):
+            continue
+        if p.name.startswith("test_") or p.name.endswith("_test.py") or p.name == "conftest.py":
+            continue
+        files.append(p)
+    return files
+
+
+def load_project(root: str | Path) -> list[CodeSample]:
+    """Projedeki her .py dosyası bir örnek (bkz. ``load_source_file``)."""
+    samples = []
+    for p in project_files(root):
+        try:
+            samples.append(load_source_file(p))
+        except (OSError, UnicodeDecodeError):
+            continue
+    return samples

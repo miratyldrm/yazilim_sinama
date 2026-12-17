@@ -1,0 +1,347 @@
+{
+  "total": 1420,
+  "usable": 101,
+  "dev": [
+    "TestGenEval/django__django-14787-16064",
+    "TestGenEval/matplotlib__matplotlib-24265-16306",
+    "TestGenEval/pytest-dev__pytest-7168-16653",
+    "TestGenEval/pytest-dev__pytest-9359-16693",
+    "TestGenEval/sympy__sympy-12171-17104",
+    "TestGenEval/sympy__sympy-15345-17235",
+    "TestGenEval/sympy__sympy-18621-17367",
+    "TestGenEval/sympy__sympy-19007-17384",
+    "TestGenEval/sympy__sympy-19487-17397",
+    "TestGenEval/sympy__sympy-21055-17423",
+    "TestGenEval/sympy__sympy-21171-17425",
+    "TestGenEval/sympy__sympy-21627-17447",
+    "TestGenEval/sympy__sympy-21847-17450",
+    "TestGenEval/sympy__sympy-23191-17475",
+    "TestGenEval/sympy__sympy-23262-17476",
+    "TestGenEval/sympy__sympy-24102-17486",
+    "TestGenEval/sympy__sympy-24152-17487",
+    "TestGenEval/sympy__sympy-24909-17498",
+    "TestGenEval/sqlfluff__sqlfluff-2336-15440",
+    "TestGenEval/sqlfluff__sqlfluff-2849-15443",
+    "TestGenEval/pvlib__pvlib-python-807-15489",
+    "TestGenEval/pvlib__pvlib-python-1368-15497",
+    "TestGenEval/pvlib__pvlib-python-1448-15498",
+    "TestGenEval/pvlib__pvlib-python-1026-15509",
+    "TestGenEval/pvlib__pvlib-python-1740-15511",
+    "TestGenEval/pvlib__pvlib-python-718-15550",
+    "TestGenEval/pvlib__pvlib-python-1458-15565",
+    "TestGenEval/pylint-dev__astroid-1030-15579"
+  ],
+  "test": [
+    "TestGenEval/astropy__astropy-7166-15698",
+    "TestGenEval/astropy__astropy-7671-15700",
+    "TestGenEval/django__django-11399-15774",
+    "TestGenEval/django__django-11772-15804",
+    "TestGenEval/django__django-13794-15972",
+    "TestGenEval/django__django-15199-16087",
+    "TestGenEval/django__django-15370-16103",
+    "TestGenEval/django__django-16693-16203",
+    "TestGenEval/django__django-16707-16204",
+    "TestGenEval/matplotlib__matplotlib-21568-16266",
+    "TestGenEval/matplotlib__matplotlib-22871-16273",
+    "TestGenEval/matplotlib__matplotlib-24224-16304",
+    "TestGenEval/matplotlib__matplotlib-25238-16332",
+    "TestGenEval/matplotlib__matplotlib-25425-16342",
+    "TestGenEval/matplotlib__matplotlib-25547-16348",
+    "TestGenEval/matplotlib__matplotlib-25631-16352",
+    "TestGenEval/mwaskom__seaborn-3394-16408",
+    "TestGenEval/pytest-dev__pytest-10081-16613",
+    "TestGenEval/pytest-dev__pytest-5404-16635",
+    "TestGenEval/pytest-dev__pytest-5980-16643",
+    "TestGenEval/pytest-dev__pytest-7186-16654",
+    "TestGenEval/pytest-dev__pytest-7352-16659",
+    "TestGenEval/pytest-dev__pytest-7521-16667",
+    "TestGenEval/pytest-dev__pytest-7982-16672",
+    "TestGenEval/pytest-dev__pytest-8399-16677",
+    "TestGenEval/pytest-dev__pytest-8463-16681",
+    "TestGenEval/pytest-dev__pytest-8861-16684",
+    "TestGenEval/pytest-dev__pytest-8950-16686",
+    "TestGenEval/pytest-dev__pytest-9624-16695",
+    "TestGenEval/sphinx-doc__sphinx-7305-16977",
+    "TestGenEval/sphinx-doc__sphinx-7462-16986",
+    "TestGenEval/sphinx-doc__sphinx-8265-17013",
+    "TestGenEval/sphinx-doc__sphinx-8278-17015",
+    "TestGenEval/sphinx-doc__sphinx-9367-17054",
+    "TestGenEval/sympy__sympy-16221-17270",
+    "TestGenEval/sympy__sympy-16781-17286",
+    "TestGenEval/sympy__sympy-16901-17296",
+    "TestGenEval/sympy__sympy-17010-17306",
+    "TestGenEval/sympy__sympy-17696-17335",
+    "TestGenEval/sympy__sympy-18667-17371",
+    "TestGenEval/sympy__sympy-18698-17372",
+    "TestGenEval/sympy__sympy-18922-17382",
+    "TestGenEval/sympy__sympy-19016-17385",
+    "TestGenEval/sympy__sympy-19093-17387",
+    "TestGenEval/sympy__sympy-19093-17388",
+    "TestGenEval/sympy__sympy-20264-17412",
+    "TestGenEval/sympy__sympy-20476-17416",
+    "TestGenEval/sympy__sympy-20565-17417",
+    "TestGenEval/sympy__sympy-20916-17422",
+    "TestGenEval/sympy__sympy-21101-17424",
+    "TestGenEval/sympy__sympy-21286-17430",
+    "TestGenEval/sympy__sympy-21432-17435",
+    "TestGenEval/sympy__sympy-21527-17439",
+    "TestGenEval/sympy__sympy-21586-17441",
+    "TestGenEval/sympy__sympy-21596-17444",
+    "TestGenEval/sympy__sympy-21769-17448",
+    "TestGenEval/sympy__sympy-21849-17451",
+    "TestGenEval/sympy__sympy-21932-17455",
+    "TestGenEval/sympy__sympy-22098-17458",
+    "TestGenEval/sympy__sympy-22098-17459",
+    "TestGenEval/sympy__sympy-22236-17460",
+    "TestGenEval/sympy__sympy-22402-17462",
+    "TestGenEval/sympy__sympy-22456-17463",
+    "TestGenEval/sympy__sympy-22934-17470",
+    "TestGenEval/sympy__sympy-22969-17471",
+    "TestGenEval/sympy__sympy-23021-17472",
+    "TestGenEval/sympy__sympy-23141-17474",
+    "TestGenEval/sympy__sympy-23729-17481",
+    "TestGenEval/sympy__sympy-23824-17483",
+    "TestGenEval/sympy__sympy-24443-17491",
+    "TestGenEval/sympy__sympy-24539-17493",
+    "TestGenEval/sympy__sympy-24661-17496",
+    "TestGenEval/sympy__sympy-24723-17497"
+  ],
+  "repos": {
+    "astropy/astropy": 2,
+    "django/django": 8,
+    "matplotlib/matplotlib": 8,
+    "mwaskom/seaborn": 1,
+    "pytest-dev/pytest": 14,
+    "sphinx-doc/sphinx": 5,
+    "sympy/sympy": 53,
+    "sqlfluff/sqlfluff": 2,
+    "pvlib/pvlib-python": 7,
+    "pylint-dev/astroid": 1
+  },
+  "unusable_reasons": [
+    [
+      "cagrilabilecek fonksiyon yok",
+      412
+    ],
+    [
+      "ModuleNotFoundError: No module named 'django'",
+      259
+    ],
+    [
+      "ImportError: attempted relative import with no known parent package",
+      139
+    ],
+    [
+      "ModuleNotFoundError: No module named 'scipy'",
+      100
+    ],
+    [
+      "ModuleNotFoundError: No module named 'pvlib'",
+      57
+    ],
+    [
+      "ModuleNotFoundError: No module named 'docutils'",
+      49
+    ],
+    [
+      "ModuleNotFoundError: No module named 'pydicom'",
+      49
+    ],
+    [
+      "ModuleNotFoundError: No module named 'astroid'",
+      22
+    ],
+    [
+      "ModuleNotFoundError: No module named 'astropy'",
+      20
+    ],
+    [
+      "ModuleNotFoundError: No module named 'attr'",
+      20
+    ],
+    [
+      "ImportError: cannot import name 'range' from 'sympy.core.compatibility",
+      20
+    ],
+    [
+      "AttributeError: module 'matplotlib._docstring' has no attribute 'deden",
+      15
+    ],
+    [
+      "ImportError: cannot import name 'string_types' from 'sympy.core.compat",
+      13
+    ],
+    [
+      "ModuleNotFoundError: No module named 'yaml'",
+      12
+    ],
+    [
+      "ModuleNotFoundError: No module named 'asgiref'",
+      11
+    ],
+    [
+      "ModuleNotFoundError: No module named 'sphinx'",
+      11
+    ],
+    [
+      "ImportError: cannot import name 'as_int' from 'sympy.core.compatibilit",
+      11
+    ],
+    [
+      "ImportError: cannot import name 'final' from '_pytest.compat' (C:\\User",
+      6
+    ],
+    [
+      "ImportError: cannot import name 'Mapping' from 'collections' (C:\\Users",
+      6
+    ],
+    [
+      "ImportError: cannot import name 'reduce' from 'sympy.core.compatibilit",
+      6
+    ],
+    [
+      "ModuleNotFoundError: No module named 'pytz'",
+      5
+    ],
+    [
+      "ImportError: cannot import name 'nullcontext' from '_pytest.compat' (C",
+      5
+    ],
+    [
+      "ImportError: cannot import name 'cached_property' from '_pytest.compat",
+      5
+    ],
+    [
+      "ImportError: cannot import name 'exec_' from 'sympy.core.compatibility",
+      5
+    ],
+    [
+      "ImportError: cannot import name 'SYMPY_INTS' from 'sympy.core.compatib",
+      5
+    ],
+    [
+      "AttributeError: '_ArtistPropertiesSubstitution' object has no attribut",
+      4
+    ],
+    [
+      "ModuleNotFoundError: No module named 'xarray'",
+      4
+    ],
+    [
+      "FileExistsError: [WinError 183] Halen varolan bir dosya oluşturulamaz:",
+      4
+    ],
+    [
+      "ImportError: cannot import name 'docstring' from 'matplotlib' (C:\\User",
+      3
+    ],
+    [
+      "ImportError: cannot import name 'interactive_bk' from 'matplotlib.rcse",
+      3
+    ],
+    [
+      "ModuleNotFoundError: No module named 'pkg_resources'",
+      3
+    ],
+    [
+      "ImportError: cannot import name 'default_sort_key' from 'sympy.utiliti",
+      3
+    ],
+    [
+      "ModuleNotFoundError: No module named 'sqlfluff'",
+      3
+    ],
+    [
+      "ModuleNotFoundError: No module named 'seaborn'",
+      2
+    ],
+    [
+      "ModuleNotFoundError: No module named 'pylint'",
+      2
+    ],
+    [
+      "ImportError: cannot import name 'getfslineno' from '_pytest.compat' (C",
+      2
+    ],
+    [
+      "AttributeError: module 'py' has no attribute 'xml'",
+      2
+    ],
+    [
+      "ImportError: cannot import name 'BasicMeta' from 'sympy.core.core' (C:",
+      2
+    ],
+    [
+      "ModuleNotFoundError: No module named 'wrapt'",
+      2
+    ],
+    [
+      "ImportError: cannot import name 'update_path_extents' from 'matplotlib",
+      1
+    ],
+    [
+      "ModuleNotFoundError: No module named 'werkzeug'",
+      1
+    ],
+    [
+      "ImportError: cannot import name 'WARNS_NONE_ARG' from '_pytest.depreca",
+      1
+    ],
+    [
+      "ImportError: cannot import name 'dummy_context_manager' from '_pytest.",
+      1
+    ],
+    [
+      "ImportError: cannot import name '_PY3' from '_pytest.compat' (C:\\Users",
+      1
+    ],
+    [
+      "ImportError: cannot import name 'CaptureAndPassthroughIO' from '_pytes",
+      1
+    ],
+    [
+      "ModuleNotFoundError: No module named '_pytest.mark.evaluate'",
+      1
+    ],
+    [
+      "ModuleNotFoundError: No module named '_pytest.store'",
+      1
+    ],
+    [
+      "ImportError: cannot import name 'PytestRemovedIn8Warning' from '_pytes",
+      1
+    ],
+    [
+      "ModuleNotFoundError: No module named 'joblib'",
+      1
+    ],
+    [
+      "ImportError: cannot import name 'StringIO' from 'sympy.core.compatibil",
+      1
+    ],
+    [
+      "ImportError: cannot import name 'igcdex' from 'sympy.core.numbers' (C:",
+      1
+    ],
+    [
+      "ImportError: cannot import name 'Iterable' from 'sympy.core.compatibil",
+      1
+    ],
+    [
+      "TypeError: Tried to dispatch on non-type: EmptySet\nIn signature: <Empt",
+      1
+    ],
+    [
+      "ImportError: cannot import name 'Callable' from 'sympy.core.compatibil",
+      1
+    ],
+    [
+      "ModuleNotFoundError: No module named 'marshmallow'",
+      1
+    ],
+    [
+      "ModuleNotFoundError: No module named 'imageio'",
+      1
+    ]
+  ]
+}

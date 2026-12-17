@@ -101,7 +101,7 @@ def _literal_repr(value) -> tuple[str, bool]:
 
 
 def serve(conn, workdir: str) -> None:
-    """Istek dongusu: ("load", kaynak, ad) | ("call", fonksiyon, argumanlar) | ("stop",).
+    """Istek dongusu: ("load", kaynak, ad, import yollari) | ("call", fonksiyon, argumanlar) | ("stop",).
     ``workdir`` cagiran tarafindan olusturulur ve silinir."""
     workdir = Path(workdir)
     os.chdir(workdir)   # test edilen kod goreli yola yazarsa proje klasorune dokunmasin
@@ -118,6 +118,9 @@ def serve(conn, workdir: str) -> None:
             break
         try:
             if message[0] == "load":
+                for path in message[3]:
+                    if path not in sys.path:
+                        sys.path.append(path)
                 key, module = (message[2], message[1]), None
                 if key not in loaded:
                     if len(loaded) >= MAX_MODULES:

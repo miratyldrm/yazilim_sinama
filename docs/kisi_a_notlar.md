@@ -1,4 +1,4 @@
-# Kişi A: Hafta 1–8 notları
+# Kişi A: Hafta 1–9 notları
 
 ## Ortam (Hafta 1)
 
@@ -358,9 +358,73 @@ Depo bazında satır kapsamı (import → rastgele / DQN): django 31.2 → 49.6 
 - Mutation score düşük (%4.3). Testler regresyon testi (dönüş değerini sabitliyor) ve modüllerin yalnızca küçük bir kısmını çalıştırıyor. Rastgele seçilen 30 mutantın çoğu `no_coverage`.
 - Süre: üretim ve ölçüm örnek başına ~1.5 sn. Mutation ise büyük modüllerde örnek başına ortalama 45 sn sürüyor (her mutant ayrı süreçte sympy/django'yu yeniden import ediyor). Deney süresinin neredeyse tamamı mutation.
 
+## White box testler ve sonuçların raporlanması (Hafta 9)
+
+### White box testler (#25)
+
+`tests/test_white_box.py`, ayrıntı `docs/white_box_testler.md`. 4 birim, 26 test; test case'ler karar noktalarından türetildi, her birim yalnızca bu testlerle %100 dal kapsamında.
+
+| ID | Birim | Araç |
+|---|---|---|
+| WB-1 | `reward.Progress.gain`, `reward.compute` | pytest |
+| WB-2 | `TestGenEnv.step` (gain / sabır / adım sınırı / tam kapsam) | pytest |
+| WB-3 | `TrainingView.add_episode`, `_on_start`, `set_running` | pytest-qt |
+| WB-4 | `experiment_report.verdict` | pytest |
+
+Toplam test sayısı 119 → 145.
+
+### HumanEval dış testi
+
+`python scripts/experiments.py --external HumanEval`: eğitim yok; Hafta 8'deki `dqn_TestGenEval_s{0,1,2}.zip` ajanları HumanEval'in kullanılabilir 163 örneğinde aynı düzenle (import, rastgele, DQN, mutation) ölçüldü (~1 saat). Hafta 7'deki HumanEval ölçümü TestGenEvalLite ajanıyla, tek seed ve mutation'sızdı; bu onun yerini alır.
+
+| Politika (163 örnek) | Derleme | Geçen | Satır | Dal | Mutation | Tam kapsanan | Test | Adım |
+|---|---|---|---|---|---|---|---|---|
+| yalnızca import | 100% | – | 24.6% | 0.0% | – | 0 | 0 | – |
+| rastgele (3 seed) | 100% | 100% | 93.5% ± 0.50 | 84.6% ± 0.65 | 64.0% ± 0.97 | 131 | 1.6 | 4.4 |
+| DQN (3 seed) | 100% | 100% | 92.9% ± 0.53 | 83.3% ± 1.67 | 65.7% ± 1.42 | 128.7 | 1.5 | 4.3 |
+
+- Örnek × seed: DQN 32 önde, 41 geride, 416 eşit. Çıkarılan test ve zaman aşımı yok.
+
+### Dal koşulu özellikleri (olumsuz sonuç)
+
+Gözleme hedefteki kapsanmamış dalların koşul türleri eklendi (`branch_features`, `env.BRANCH_FEATURES` + "kapsanmamış dal yok", 48 → 59 değer). `python scripts/experiments.py --branch-features --tag dal --no-mutation` ve `--external HumanEval --tag dal --no-mutation` (modeller `dqn_TestGenEval_dal_s*.zip`, ana deneyin dosyaları korunur).
+
+| Satır kapsamı | Rastgele | DQN (dal) | Ana DQN |
+|---|---|---|---|
+| TestGenEval | 32.0% ± 0.09 | 31.8% ± 0.11 | 32.0% ± 0.30 |
+| HumanEval | 93.5% ± 0.50 | 90.6% ± 0.94 | 92.9% ± 0.53 |
+
+İyileşme yok; HumanEval'de daha kötü (dal %78.2 / %84.6, tam kapsanan 117 / 131). Seçenek varsayılan olarak kapalı kaldı, ana sonuçlar değişmedi. CSV'ler `docs/results/ablation/`.
+- Sonuç Hafta 7 ile aynı yönde: satır ve dal kapsamında rastgele biraz önde, fark seed sapmasının hemen üstünde.
+
+### Kapsanmayan satırlar nerede?
+
+`python scripts/coverage_gaps.py` (TestGenEval test seti, seed 0, mutation kapalı): kapsanmayan satırları üst düzey tanıma göre sınıflandırır.
+
+| Satırın yeri | Satır | Kapsam DQN / rastgele | Kapsanmayanların payı |
+|---|---|---|---|
+| sınıf | 22306 | 22.3% / 22.4% | 68.5% |
+| hedef fonksiyon | 5917 | 24.0% / 24.5% | 17.8% |
+| hedef dışı fonksiyon | 3886 | 11.3% / 11.9% | 13.6% |
+| modül seviyesi | 1329 | 97.6% / 97.6% | 0.1% |
+
+Açık konulardaki "en büyük kazanç sınıf desteğinde" tahmini doğrulandı: eksiklerin üçte ikisi ajanın çağıramadığı metotlarda. Hedef fonksiyonların da yalnızca dörtte biri kapsanıyor; girdi türleri (ifade, nesne) ikinci darboğaz.
+
+### Teslim dosyaları
+
+- Deney sonuçları `docs/results/` altına kopyalandı (`runs/` git'e girmiyor). Deney Raporu ekranı ve `.exe` bu kopyayı okur.
+- `scripts/build_exe.ps1` olmayan `dqn_HumanEval.zip` yerine `dqn_TestGenEval_s0.zip` modelini ve `docs/results`'ı paketin yanına kopyalıyor.
+
 ## Açık konular
 - **RL ajanı rastgele üretimi geçemiyor** (Hafta 7 ve Hafta 8 tabloları). Final raporda risk olarak yazılmalı. Kalan sürede iyileştirme yapılacaksa en büyük kazanç sınıf desteğinde (aşağıda).
 - TestGenEval'de çalıştırılabilir alt küme (101/1420) kullanıldı (Hafta 8). Kapsam dışı kalanların nedenleri `runs/experiments/usable_TestGenEval.json` içinde.
 - Sınıf metotları hedef alınmıyor; yalnızca sınıf içeren 412 TestGenEval örneği bu yüzden kullanılamıyor.
-- 67_Python_Code_Small dosyalarının kaynağı.
+- 67_Python_Code_Small dosyalarının kaynağı bulunamadı; final raporda bu veri setiyle deney yapılmadığı yazıldı.
 - `requirements.txt`'teki `cosmic-ray` artık kullanılmıyor; Kişi B ile konuşulup kaldırılabilir.
+
+### Açık dosya ve proje ile RL (Ödev 3 denemesi)
+
+- `data_loader.import_root/load_source_file/load_project`: dosyanın import kökü (`__init__.py` içermeyen ilk üst klasör) `meta["paths"]` olarak saklanır; `Sandbox.load(..., paths)` bunu alt sürecin `sys.path`'ine, `TestRunner.run(..., paths)` test klasörüne yazdığı `conftest.py` ile ekler. Böylece `from src.maze import …` gibi proje içi importları olan dosyalar da test edilebilir.
+- Sonuçlar ekranı: dosya açıldıysa veri seti kutusunda "Açık dosya: X.py" ve "Dosyanın projesi: Y" seçenekleri.
+- `experiments.py --project KLASOR`: Ödev 3 (labirent) sonuçları final rapor 4.5'te; `docs/results/Odev3_Labirent_*`. Ödev 3 pygame kullandığı için ölçüm geliştirme ortamında yapıldı (`uv pip install pygame==2.6.1`); `.exe` içinde pygame yok.
+- Testler: `tests/test_project_source.py` (5 test), toplam 152.

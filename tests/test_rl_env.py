@@ -2,7 +2,9 @@ import numpy as np
 import pytest
 
 from app.models.data_loader import CodeSample
-from app.models.rl.env import OBS_DIM, GeneratedTest, TestGenEnv, render_tests
+from app.models.rl.env import (
+    BRANCH_FEATURES, OBS_DIM, OBS_DIM_BRANCH, GeneratedTest, TestGenEnv, branch_conditions, render_tests,
+)
 from app.models.rl.inputs import STRATEGIES
 from app.models.rl.sandbox import Sandbox, SandboxError
 from app.models.test_runner import TestRunner
@@ -223,3 +225,51 @@ def test_render_tests():
     assert "    assert type(g(2)).__name__ == 'Thing'" in code
     assert code.count("def test_") == 6
     assert render_tests("mod", []) == "import mod  # noqa: F401\n"
+
+
+# ------------------------------------------------------------------ dal kosulu ozellikleri
+
+COND = """
+def f(x, s, lst):
+    if x > 10 and x % 2 == 0:
+        return 1
+    elif x < 0:
+        return 2
+    if s.startswith("a") or s in ("b", "c"):
+        return 3
+    if not lst or len(lst) > 3:
+        return 4
+    if isinstance(x, bool) or x is None:
+        return 5
+    for item in lst:
+        pass
+    while x != 0:
+        x -= 1
+    return 0
+"""
+
+
+def test_branch_conditions():
+    found = branch_conditions(COND)
+    assert found[3] == {"int_const", "modulo", "zero_neg"}   # x % 2 == 0: sifirla karsilastirma
+    assert found[5] == {"zero_neg"}
+    assert found[7] == {"str_const", "membership"}
+    assert found[9] == {"truthiness", "len", "int_const"}
+    assert found[11] == {"type_check", "none"}
+    assert found[13] == {"loop"}
+    assert found[15] == {"loop", "zero_neg"}
+
+
+def test_branch_features_observation(sandbox):
+    plain = TestGenEnv([_sample(SIGN)], seed=0, sandbox=sandbox)
+    env = TestGenEnv([_sample(SIGN)], seed=0, sandbox=sandbox, branch_features=True)
+    assert plain.observation_space.shape == (OBS_DIM,)
+    assert env.observation_space.shape == (OBS_DIM_BRANCH,)
+    obs, _ = env.reset()
+    assert env.observation_space.contains(obs)
+    extra = dict(zip(BRANCH_FEATURES, obs[OBS_DIM:]))
+    assert extra["zero_neg"] == 1.0 and extra["int_const"] == 0.0     # x > 0, x < 0
+    assert obs[-1] == 0.0                                              # eksik dal var
+    for action in ("one", "zero", "negative"):
+        obs, *_ = env.step(A[action])
+    assert obs[-1] == 1.0 and not obs[OBS_DIM:-1].any()                # tum dallar kapsandi

@@ -61,6 +61,7 @@ DEFAULTS: dict[str, Any] = {
         "exploration_fraction": 0.4,    # epsilon'un 1.0'dan final değerine indiği eğitim oranı
         "exploration_final_eps": 0.05,
         "net_arch": [64, 64],
+        "branch_features": False,       # gözleme kapsanmamış dalların koşul türleri (Hafta 9)
     },
     "logging": {
         "level": "INFO",
