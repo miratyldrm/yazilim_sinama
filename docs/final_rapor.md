@@ -1,10 +1,8 @@
 # Reinforcement Learning ile Otomatik Test Case Hazırlama
 
 **Yazılım Sınama dersi proje raporu**
-**Ekip:** Kişi A: Okan VAROL, 242802054 (RL, ölçüm, deneyler) · Kişi B: *TODO: ad, soyad, numara* (metrik, arayüz, kalite, dokümantasyon)
+**Ekip:** Kişi A: Okan VAROL, 242802054 (RL, ölçüm, deneyler) · Kişi B: Mirhat YILDIRIM, 242802076 (metrik, arayüz, kalite, dokümantasyon)
 **Teslim tarihi:** 17 Aralık 2026 · **Kod:** https://github.com/miratyldrm/yazilim_sinama
-
-> Bu metin taslaktır. `TODO` ile işaretli yerler (ekran görüntüsü, isimler, gerçek deney verisi) teslimden önce doldurulacak.
 
 ---
 
