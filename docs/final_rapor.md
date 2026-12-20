@@ -239,7 +239,7 @@ Arayüz testleri `QT_QPA_PLATFORM=offscreen` ile çalışır.
 
 ### 5.2 Statik analiz
 - **SonarQube** (Community Build 26.10, Java 21): 16 Aralık ölçümünde (3111 kod satırı) Quality Gate geçti; 0 bug, 0 güvenlik açığı, 0 security hotspot, 0 code smell, %0 tekrar, %88,5 kapsam, A/A/A notları. İlk taramadaki tek bulgu (S2245, `mutation.select` içinde tohumlu `random.Random`) yanlış pozitifti: RNG güvenlik için değil tekrarlanabilir örnekleme için kullanılıyor, kodda gerekçesiyle işaretlendi. Ekran görüntüsü: `docs/screenshots/sonarqube_guncel.png`.
-- **Source Monitor** Python'u desteklemiyor (C++, C#, Java vb. destekler); aynı türde metrikler için **lizard** kullandık. 16 Aralık: 25 dosya, 210 fonksiyon, 2724 NLOC, ortalama CCN 4,0; CCN > 15 olan 6 fonksiyon (`mutation._points` 31, `inputs._kind_from_annotation` 25 vb.), bilinen bakım borcu.
+- **Source Monitor** Python'u desteklemiyor (C++, C#, Java vb. destekler); aynı türde metrikler için **lizard** kullandık. 20 Aralık: 28 dosya, 240 fonksiyon, 3118 NLOC, ortalama CCN 4,1; CCN > 15 olan 7 fonksiyon (`mutation._points` 31, `inputs._kind_from_annotation` 25, `env._condition_kinds` 25 vb.), bilinen bakım borcu. Ekran görüntüsü: `docs/screenshots/lizard.png`.
 - **coverage.py:** %89 satır kapsamı. Düşük dosyalar: `main.py` (giriş noktası), `sandbox_worker.py` (ayrı süreçte çalıştığı için coverage görmüyor).
 
 ## 6. Tartışma: RL neden baseline'ı geçemedi?

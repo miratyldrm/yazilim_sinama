@@ -1,18 +1,21 @@
 ================================================
   NLOC    CCN   token  PARAM  length  location  
 ------------------------------------------------
-       6      1     55      2       6 __init__@18-23@app\controllers\analysis_controller.py
-      24      5    227      2      26 open_file@25-50@app\controllers\analysis_controller.py
-       5      2     52      1       5 refresh_graph@52-56@app\controllers\analysis_controller.py
-       3      3     44      0       3 list_models@16-18@app\controllers\evaluation_controller.py
-       4      1     62      6       4 __init__@26-29@app\controllers\evaluation_controller.py
-       3      1     54      4       3 run.on_result@47-49@app\controllers\evaluation_controller.py
-      26      7    261      1      30 run@31-60@app\controllers\evaluation_controller.py
-       8      2     81      2       9 __init__@64-72@app\controllers\evaluation_controller.py
-       6      2     59      1       6 refresh_options@74-79@app\controllers\evaluation_controller.py
-      10      1    136      4      10 start@81-90@app\controllers\evaluation_controller.py
-       6      1     50      2       6 _finished@92-97@app\controllers\evaluation_controller.py
-       5      1     44      2       5 _failed@99-103@app\controllers\evaluation_controller.py
+       6      1     55      2       6 __init__@19-24@app\controllers\analysis_controller.py
+      24      5    230      2      26 open_file@26-51@app\controllers\analysis_controller.py
+       5      2     52      1       5 refresh_graph@53-57@app\controllers\analysis_controller.py
+       3      3     44      0       3 list_models@20-22@app\controllers\evaluation_controller.py
+       5      1     79      7       6 __init__@30-35@app\controllers\evaluation_controller.py
+       3      1     54      4       3 run.on_result@65-67@app\controllers\evaluation_controller.py
+      36     10    343      1      42 run@37-78@app\controllers\evaluation_controller.py
+      10      2    100      2      11 __init__@82-92@app\controllers\evaluation_controller.py
+       4      2     34      2       4 _file_selected@94-97@app\controllers\evaluation_controller.py
+       4      2     41      1       4 file_options@99-102@app\controllers\evaluation_controller.py
+       7      3     91      1       7 refresh_options@104-110@app\controllers\evaluation_controller.py
+       7      3     59      2       8 _samples@112-119@app\controllers\evaluation_controller.py
+      15      2    167      4      15 start@121-135@app\controllers\evaluation_controller.py
+       6      1     50      2       6 _finished@137-142@app\controllers\evaluation_controller.py
+       5      1     44      2       5 _failed@144-148@app\controllers\evaluation_controller.py
        5      1     46      4       5 __init__@19-23@app\controllers\training_controller.py
        2      1     12      1       2 request_stop@25-26@app\controllers\training_controller.py
        5      2     48      1       5 run.on_episode@37-41@app\controllers\training_controller.py
@@ -23,17 +26,17 @@
        3      1     22      1       3 _finish_ui@86-88@app\controllers\training_controller.py
        4      1     32      2       4 _finished@90-93@app\controllers\training_controller.py
        4      1     34      2       4 _failed@95-98@app\controllers\training_controller.py
-       7      4     63      2       7 _deep_merge@72-78@app\core\config.py
-       9      3     71      2      10 __new__@85-94@app\core\config.py
-       3      1     18      1       4 reset@97-100@app\core\config.py
-       2      1     11      1       2 file@103-104@app\core\config.py
-       5      2     49      1       5 reload@106-110@app\core\config.py
-       9      5     73      3       9 get@112-120@app\core\config.py
-       6      2     53      3       6 set@122-127@app\core\config.py
-       3      2     35      2       4 path@129-132@app\core\config.py
-       2      1     21      1       2 as_dict@134-135@app\core\config.py
-       5      1     43      1       6 save@137-142@app\core\config.py
-      10      7     89      2      10 _diff@145-154@app\core\config.py
+       7      4     63      2       7 _deep_merge@77-83@app\core\config.py
+       9      3     71      2      10 __new__@90-99@app\core\config.py
+       3      1     18      1       4 reset@102-105@app\core\config.py
+       2      1     11      1       2 file@108-109@app\core\config.py
+       5      2     49      1       5 reload@111-115@app\core\config.py
+       9      5     73      3       9 get@117-125@app\core\config.py
+       6      2     53      3       6 set@127-132@app\core\config.py
+       3      2     35      2       4 path@134-137@app\core\config.py
+       2      1     21      1       2 as_dict@139-140@app\core\config.py
+       5      1     43      1       6 save@142-147@app\core\config.py
+      10      7     89      2      10 _diff@150-159@app\core\config.py
        7      2     43      1       7 __new__@29-35@app\core\logger.py
        5      2     33      1       6 reset@38-43@app\core\logger.py
       21      2    158      1      24 _configure@45-68@app\core\logger.py
@@ -43,37 +46,43 @@
        7      5     50      1       7 train_dqn._on_step@60-66@app\models\rl\agent.py
       42      9    440      9      55 train_dqn@41-95@app\models\rl\agent.py
        3      1     27      1       4 load_agent@98-101@app\models\rl\agent.py
-       3      1     30      1       3 as_policy.policy@106-108@app\models\rl\agent.py
-       3      1     12      1       6 as_policy@104-109@app\models\rl\agent.py
-      11      5    120      4      13 run_episode@112-124@app\models\rl\agent.py
-       9      3     75      4      11 evaluate@127-137@app\models\rl\agent.py
-       9      3     55      2      11 usable_samples@140-150@app\models\rl\agent.py
-       2      2     28      1       2 summarize.mean@155-156@app\models\rl\agent.py
-      12      9    139      1      15 summarize@153-167@app\models\rl\agent.py
-      13      8    203      5      19 generate_tests@181-199@app\models\rl\agent.py
-      15      5    116      6      17 generate_for_dataset@202-218@app\models\rl\agent.py
-      17      6    257      7      20 __init__@71-90@app\models\rl\env.py
-      23      6    241      3      25 reset@94-118@app\models\rl\env.py
-      28     10    313      2      30 step@120-149@app\models\rl\env.py
-       2      1     14      1       2 close@151-152@app\models\rl\env.py
-       2      2     33      1       2 line_coverage@157-158@app\models\rl\env.py
-       4      2     35      1       4 branch_coverage@161-164@app\models\rl\env.py
-       2      1     21      1       4 module_name@167-170@app\models\rl\env.py
-       2      1     19      1       3 tests_code@172-174@app\models\rl\env.py
-       7      1     67      1       7 episode_log@176-182@app\models\rl\env.py
-       2      1     20      1       3 unusable@185-187@app\models\rl\env.py
-       8      6     84      1       8 _load_random@191-198@app\models\rl\env.py
-      21      6    240      2      21 _load@200-220@app\models\rl\env.py
-      20      8    170      4      20 _execute@222-241@app\models\rl\env.py
-       5      1    105      4       5 _reward@243-247@app\models\rl\env.py
-       3      3     36      2       3 _missing@249-251@app\models\rl\env.py
-       2      1     35      1       2 _pick_target.score@255-256@app\models\rl\env.py
-       3      1     21      1       5 _pick_target@253-257@app\models\rl\env.py
-      28     13    390      1      28 _observation@259-286@app\models\rl\env.py
-       7      1     39      1       7 _info@288-294@app\models\rl\env.py
-       8      1     91      6       8 _to_test@300-307@app\models\rl\env.py
-      17      9    202      2      20 render_tests@310-329@app\models\rl\env.py
-       5      7     71      1       6 _has_float@332-337@app\models\rl\env.py
+       3      1     29      1       6 uses_branch_features@104-109@app\models\rl\agent.py
+       3      1     30      1       3 as_policy.policy@114-116@app\models\rl\agent.py
+       3      1     12      1       6 as_policy@112-117@app\models\rl\agent.py
+      11      5    120      4      13 run_episode@120-132@app\models\rl\agent.py
+       9      3     75      4      11 evaluate@135-145@app\models\rl\agent.py
+       9      3     55      2      11 usable_samples@148-158@app\models\rl\agent.py
+       2      2     28      1       2 summarize.mean@163-164@app\models\rl\agent.py
+      12      9    139      1      15 summarize@161-175@app\models\rl\agent.py
+      13      8    227      5      19 generate_tests@189-207@app\models\rl\agent.py
+      15      5    116      6      17 generate_for_dataset@210-226@app\models\rl\agent.py
+      22      8    314      8      25 __init__@72-96@app\models\rl\env.py
+      23      6    241      3      25 reset@100-124@app\models\rl\env.py
+      28     10    313      2      30 step@126-155@app\models\rl\env.py
+       2      1     14      1       2 close@157-158@app\models\rl\env.py
+       2      2     33      1       2 line_coverage@163-164@app\models\rl\env.py
+       4      2     35      1       4 branch_coverage@167-170@app\models\rl\env.py
+       2      1     21      1       4 module_name@173-176@app\models\rl\env.py
+       2      1     19      1       3 tests_code@178-180@app\models\rl\env.py
+       7      1     67      1       7 episode_log@182-188@app\models\rl\env.py
+       2      1     20      1       3 unusable@191-193@app\models\rl\env.py
+       8      6     84      1       8 _load_random@197-204@app\models\rl\env.py
+      23      6    267      2      23 _load@206-228@app\models\rl\env.py
+      20      8    170      4      20 _execute@230-249@app\models\rl\env.py
+       5      1    105      4       5 _reward@251-255@app\models\rl\env.py
+       3      3     36      2       3 _missing@257-259@app\models\rl\env.py
+       2      1     35      1       2 _pick_target.score@263-264@app\models\rl\env.py
+       3      1     21      1       5 _pick_target@261-265@app\models\rl\env.py
+      30     14    403      1      30 _observation@267-296@app\models\rl\env.py
+       7      7    109      2       9 _branch_observation@298-306@app\models\rl\env.py
+       7      1     39      1       7 _info@308-314@app\models\rl\env.py
+      11      5    129      1      12 branch_conditions@337-348@app\models\rl\env.py
+      33     25    350      1      33 _condition_kinds@351-383@app\models\rl\env.py
+       3      4     53      1       3 _is_constant@386-388@app\models\rl\env.py
+       4      3     48      1       5 _constant@391-395@app\models\rl\env.py
+       8      1     91      6       8 _to_test@398-405@app\models\rl\env.py
+      17      9    202      2      20 render_tests@408-427@app\models\rl\env.py
+       5      7     71      1       6 _has_float@430-435@app\models\rl\env.py
        2      2     23      1       2 elem@62-63@app\models\rl\inputs.py
        2      1     13      1       3 retype@82-84@app\models\rl\inputs.py
        4      2     39      2       4 resolved@86-89@app\models\rl\inputs.py
@@ -98,23 +107,23 @@
       13      7    115      1      14 resolve@49-62@app\models\rl\reward.py
        7      5     70      2       7 gain@72-78@app\models\rl\reward.py
        8      2     93      5       9 compute@81-89@app\models\rl\reward.py
-       8      1     66      2       8 __init__@52-59@app\models\rl\sandbox.py
-      10      3    117      3      11 load@61-71@app\models\rl\sandbox.py
-      16      5    158      3      17 call@73-89@app\models\rl\sandbox.py
-       8      3     49      1       8 close@91-98@app\models\rl\sandbox.py
-       2      1      9      1       2 __enter__@100-101@app\models\rl\sandbox.py
-       2      1     15      2       2 __exit__@103-104@app\models\rl\sandbox.py
-       2      1     12      1       2 __del__@106-107@app\models\rl\sandbox.py
-      12      5     95      3      13 _request@111-123@app\models\rl\sandbox.py
-       8      1     82      1       9 _start@125-133@app\models\rl\sandbox.py
-       8      3     67      1       8 _kill@135-142@app\models\rl\sandbox.py
-       2      2     26      1       2 _arcs@145-146@app\models\rl\sandbox.py
+       8      1     61      2       8 __init__@53-60@app\models\rl\sandbox.py
+      10      3    137      4      12 load@62-73@app\models\rl\sandbox.py
+      16      5    158      3      17 call@75-91@app\models\rl\sandbox.py
+       8      3     49      1       8 close@93-100@app\models\rl\sandbox.py
+       2      1      9      1       2 __enter__@102-103@app\models\rl\sandbox.py
+       2      1     15      2       2 __exit__@105-106@app\models\rl\sandbox.py
+       2      1     12      1       2 __del__@108-109@app\models\rl\sandbox.py
+      12      5     95      3      13 _request@113-125@app\models\rl\sandbox.py
+       8      1     82      1       9 _start@127-135@app\models\rl\sandbox.py
+       8      3     67      1       8 _kill@137-144@app\models\rl\sandbox.py
+       2      2     26      1       2 _arcs@147-148@app\models\rl\sandbox.py
       27      4    332      5      32 __init__@23-54@app\models\rl\sandbox_worker.py
        4      1     53      1       6 restart@56-61@app\models\rl\sandbox_worker.py
        8      4    118      1       9 executed@63-71@app\models\rl\sandbox_worker.py
       18      3    165      3      18 call@73-90@app\models\rl\sandbox_worker.py
        8      3     50      1       8 _literal_repr@93-100@app\models\rl\sandbox_worker.py
-      28      8    232      2      30 serve@103-132@app\models\rl\sandbox_worker.py
+      31     10    256      2      33 serve@103-135@app\models\rl\sandbox_worker.py
        4      1     42      1       4 __init__@20-23@app\models\call_graph.py
        4      1     36      2       4 visit_ClassDef@25-28@app\models\call_graph.py
        8      2     80      2       8 _visit_func@30-37@app\models\call_graph.py
@@ -126,7 +135,19 @@
        2      1     21      2       2 dataset_path@40-41@app\models\data_loader.py
        2      3     33      1       2 available_datasets@44-45@app\models\data_loader.py
       25      7    211      3      26 load_dataset@48-73@app\models\data_loader.py
-       3      1     42      1       4 load_source_file@76-79@app\models\data_loader.py
+       5      3     48      1       8 import_root@76-83@app\models\data_loader.py
+       6      1     98      1       8 load_source_file@86-93@app\models\data_loader.py
+      11      8    119      1      13 project_files@100-112@app\models\data_loader.py
+       8      3     48      1       9 load_project@115-123@app\models\data_loader.py
+       2      1     28      0       2 search_dirs@19-20@app\models\experiment_report.py
+       5      4     53      2       5 find_file@23-27@app\models\experiment_report.py
+       6      5     81      1       7 list_experiments@30-36@app\models\experiment_report.py
+       7      3     32      1       7 _number@39-45@app\models\experiment_report.py
+       3      3     58      1       3 read_csv@48-50@app\models\experiment_report.py
+       4      3     74      2       5 load_summary@53-57@app\models\experiment_report.py
+       3      2     50      2       3 load_usable@60-62@app\models\experiment_report.py
+       9      7    166      3      10 repo_breakdown@65-74@app\models\experiment_report.py
+      12     10    158      1      13 verdict@77-89@app\models\experiment_report.py
        2      1     17      1       2 as_dict@40-41@app\models\metrics.py
       29      3    235      1      30 compute_metrics@79-108@app\models\metrics.py
        3      2     52      1       5 per_function_complexity@111-115@app\models\metrics.py
@@ -140,29 +161,29 @@
        2      1     28      3       2 __init__@175-176@app\models\mutation.py
        2      2     32      2       2 visit@178-179@app\models\mutation.py
       13      3    156      1      15 generate_mutants@182-196@app\models\mutation.py
-       5      4     86      3       6 select@199-204@app\models\mutation.py
-       2      1     35      1       3 nodeid@51-53@app\models\test_runner.py
-       2      2     27      1       2 line_coverage@67-68@app\models\test_runner.py
-       2      2     27      1       2 branch_coverage@71-72@app\models\test_runner.py
-       2      1     23      1       2 total@108-109@app\models\test_runner.py
-       2      2     23      1       2 pass_rate@112-113@app\models\test_runner.py
-       6      3     64      1       7 summary@115-121@app\models\test_runner.py
-       2      1     26      1       2 to_dict@123-124@app\models\test_runner.py
-      13     10    198      7      14 __init__@130-143@app\models\test_runner.py
-       2      3     47      3       3 run_sample@145-147@app\models\test_runner.py
-      30      7    259      4      32 run@149-180@app\models\test_runner.py
-       6      2     48      2       6 _compile_error@185-190@app\models\test_runner.py
-       7      3     73      3       8 _write_module@193-200@app\models\test_runner.py
-      19      4    194      4      20 _run_pytest@202-221@app\models\test_runner.py
-      23     12    247      2      23 _read_junit@224-246@app\models\test_runner.py
-      39     11    356      4      41 _read_coverage@248-288@app\models\test_runner.py
-      14      4    127      1      14 _run_mutation.run_one@321-334@app\models\test_runner.py
-      36     13    401      5      58 _run_mutation@290-347@app\models\test_runner.py
-       2      2     28      1       2 aggregate.mean@353-354@app\models\test_runner.py
-       2      3     35      1       2 aggregate.present@356-357@app\models\test_runner.py
-      16     12    171      1      22 aggregate@350-371@app\models\test_runner.py
-       2      3     39      0       3 _env@374-376@app\models\test_runner.py
-       2      2     24      1       2 _pct@379-380@app\models\test_runner.py
+       5      4     86      3       7 select@199-205@app\models\mutation.py
+       2      1     35      1       3 nodeid@52-54@app\models\test_runner.py
+       2      2     27      1       2 line_coverage@68-69@app\models\test_runner.py
+       2      2     27      1       2 branch_coverage@72-73@app\models\test_runner.py
+       2      1     23      1       2 total@109-110@app\models\test_runner.py
+       2      2     23      1       2 pass_rate@113-114@app\models\test_runner.py
+       6      3     64      1       7 summary@116-122@app\models\test_runner.py
+       2      1     26      1       2 to_dict@124-125@app\models\test_runner.py
+      13     10    198      7      14 __init__@131-144@app\models\test_runner.py
+       3      3     59      3       4 run_sample@146-149@app\models\test_runner.py
+      34      8    295      5      38 run@151-188@app\models\test_runner.py
+       6      2     48      2       6 _compile_error@193-198@app\models\test_runner.py
+       7      3     73      3       8 _write_module@201-208@app\models\test_runner.py
+      19      4    194      4      20 _run_pytest@210-229@app\models\test_runner.py
+      23     12    247      2      23 _read_junit@232-254@app\models\test_runner.py
+      39     11    356      4      41 _read_coverage@256-296@app\models\test_runner.py
+      14      4    127      1      14 _run_mutation.run_one@331-344@app\models\test_runner.py
+      38     14    424      5      60 _run_mutation@298-357@app\models\test_runner.py
+       2      2     28      1       2 aggregate.mean@363-364@app\models\test_runner.py
+       2      3     35      1       2 aggregate.present@366-367@app\models\test_runner.py
+      16     12    171      1      22 aggregate@360-381@app\models\test_runner.py
+       2      3     39      0       3 _env@384-386@app\models\test_runner.py
+       2      2     24      1       2 _pct@389-390@app\models\test_runner.py
       15      9    128      1      17 _depths@15-31@app\utils\graph_plot.py
        5      2     79      2       6 _layout@34-39@app\utils\graph_plot.py
        7      8    116      2       8 draw_call_graph.draw_edges@65-72@app\utils\graph_plot.py
@@ -170,32 +191,39 @@
        9      1     87      2      10 __init__@14-23@app\views\code_view.py
       19      2    123      1      20 _welcome@25-44@app\views\code_view.py
        3      1     29      2       3 show_source@46-48@app\views\code_view.py
+       9      6     91      2       9 format_cell@27-35@app\views\experiment_view.py
+      35      2    330      2      39 __init__@39-77@app\views\experiment_view.py
+       3      1     24      2       3 showEvent@79-81@app\views\experiment_view.py
+      14      3     91      1      14 refresh@83-96@app\views\experiment_view.py
+       8      2     66      2       8 clear@98-105@app\views\experiment_view.py
+      23     10    301      2      23 show_experiment@107-129@app\views\experiment_view.py
+      19      9    279      2      19 _draw@131-149@app\views\experiment_view.py
       13      2    102      0      13 _legend@21-33@app\views\graph_view.py
       18      1    154      2      22 __init__@39-60@app\views\graph_view.py
        2      1     15      1       2 include_external@62-63@app\views\graph_view.py
        5      2     59      3       5 show_graph@65-69@app\views\graph_view.py
-       5      3     57      1       5 _dropped_py_file@21-25@app\views\main_window.py
-      45      2    381      1      51 __init__@31-81@app\views\main_window.py
-      13      1     86      1      14 _header@83-96@app\views\main_window.py
-       4      2     34      1       4 ask_open_file@98-101@app\views\main_window.py
-       3      2     22      2       3 dragEnterEvent@103-105@app\views\main_window.py
-       4      2     28      2       4 dropEvent@107-110@app\views\main_window.py
-       3      1     32      2       3 set_current_file@112-114@app\views\main_window.py
-       2      1     25      3       2 show_error@116-117@app\views\main_window.py
-       2      1     21      2       2 set_status@119-120@app\views\main_window.py
+       5      3     57      1       5 _dropped_py_file@22-26@app\views\main_window.py
+      47      2    400      1      53 __init__@32-84@app\views\main_window.py
+      13      1     86      1      14 _header@86-99@app\views\main_window.py
+       4      2     34      1       4 ask_open_file@101-104@app\views\main_window.py
+       3      2     22      2       3 dragEnterEvent@106-108@app\views\main_window.py
+       4      2     28      2       4 dropEvent@110-113@app\views\main_window.py
+       3      1     32      2       3 set_current_file@115-117@app\views\main_window.py
+       2      1     25      3       2 show_error@119-120@app\views\main_window.py
+       2      1     21      2       2 set_status@122-123@app\views\main_window.py
        7      1     61      1       7 _table@22-28@app\views\metrics_view.py
       11      1     92      1      11 _grade_badge@31-41@app\views\metrics_view.py
       17      1    150      2      20 __init__@45-64@app\views\metrics_view.py
       27      6    305      4      30 show_metrics@66-95@app\views\metrics_view.py
        3      3     71      1       4 metric_rows@97-100@app\views\metrics_view.py
        8      5     68      2       8 format_value@29-36@app\views\results_view.py
-      38      3    362      2      43 __init__@42-84@app\views\results_view.py
-      11      4     91      3      11 set_options@86-96@app\views\results_view.py
-       3      1     37      1       3 _on_run@98-100@app\views\results_view.py
-       5      4     59      2       5 set_running@102-106@app\views\results_view.py
-       3      1     47      4       3 set_progress@108-110@app\views\results_view.py
-      15      5    206      2      16 show_results@112-127@app\views\results_view.py
-      18      7    261      2      18 _draw@129-146@app\views\results_view.py
+      39      3    378      2      44 __init__@42-85@app\views\results_view.py
+      11      4     91      3      11 set_options@87-97@app\views\results_view.py
+       3      1     37      1       3 _on_run@99-101@app\views\results_view.py
+       5      4     59      2       5 set_running@103-107@app\views\results_view.py
+       3      1     47      4       3 set_progress@109-111@app\views\results_view.py
+      15      5    206      2      16 show_results@113-128@app\views\results_view.py
+      18      7    261      2      18 _draw@130-147@app\views\results_view.py
        8      3     74      2       8 moving_average@22-29@app\views\training_view.py
        3      2     36      1       3 _recent_mean@32-34@app\views\training_view.py
       35      1    307      2      39 __init__@41-79@app\views\training_view.py
@@ -210,43 +238,48 @@
        2      1     22      2       2 set_value@37-38@app\views\widgets.py
        6      3     69      1       7 card_row@41-47@app\views\widgets.py
        5      1     31      1       5 section_title@50-54@app\views\widgets.py
-      12      2     87      0      13 main@16-28@app\main.py
-26 file analyzed.
+       8      4     86      0      16 _frozen_entry@8-23@app\main.py
+      16      6    172      0      22 selftest@46-67@app\main.py
+      14      3     98      0      15 main@70-84@app\main.py
+28 file analyzed.
 ==============================================================
 NLOC    Avg.NLOC  AvgCCN  Avg.token  function_cnt    file
 --------------------------------------------------------------
-     45      11.7     2.7      111.3         3     app\controllers\analysis_controller.py
-     83       7.9     2.1       87.9         9     app\controllers\evaluation_controller.py
+     46      11.7     2.7      112.3         3     app\controllers\analysis_controller.py
+    119       8.8     2.6       92.2        12     app\controllers\evaluation_controller.py
      77       6.6     1.4       60.3        10     app\controllers\training_controller.py
       0       0.0     0.0        0.0         0     app\controllers\__init__.py
-    119       5.5     2.6       47.8        11     app\core\config.py
+    122       5.5     2.6       47.8        11     app\core\config.py
      55       7.2     2.0       54.3         6     app\core\logger.py
-    153      10.8     4.3      107.9        12     app\models\rl\agent.py
-    261       9.8     4.0      113.8        22     app\models\rl\env.py
+    156      10.2     4.1      103.7        13     app\models\rl\agent.py
+    343      10.5     5.0      121.9        27     app\models\rl\env.py
     352      14.8    10.3      163.1        20     app\models\rl\inputs.py
      59       7.8     4.0       77.5         4     app\models\rl\reward.py
-    104       7.1     2.4       63.3        11     app\models\rl\sandbox.py
-    107      15.5     3.8      158.3         6     app\models\rl\sandbox_worker.py
+    105       7.1     2.4       64.6        11     app\models\rl\sandbox.py
+    110      16.0     4.2      162.3         6     app\models\rl\sandbox_worker.py
      80       8.5     3.8       77.5         8     app\models\call_graph.py
-     55       8.0     3.0       76.8         4     app\models\data_loader.py
+     83       8.4     3.7       82.6         7     app\models\data_loader.py
+     59       5.7     4.2       77.8         9     app\models\experiment_report.py
      92      11.3     2.0      101.3         3     app\models\metrics.py
     153       9.9     5.8      125.0        11     app\models\mutation.py
-    306      10.5     4.7      112.4        22     app\models\test_runner.py
+    314      10.8     4.8      115.6        22     app\models\test_runner.py
      56      12.2     8.0      156.8         4     app\utils\graph_plot.py
      38      10.3     1.3       79.7         3     app\views\code_view.py
+    132      15.9     4.7      168.9         7     app\views\experiment_view.py
      54       9.5     1.5       82.5         4     app\views\graph_view.py
-     97       9.0     1.7       76.2         9     app\views\main_window.py
+    100       9.2     1.7       78.3         9     app\views\main_window.py
      80      13.0     2.4      135.8         5     app\views\metrics_view.py
-    125      12.6     3.8      141.4         8     app\views\results_view.py
+    126      12.8     3.8      143.4         8     app\views\results_view.py
     112       9.4     2.0       94.9        10     app\views\training_view.py
      38       6.5     1.5       58.2         4     app\views\widgets.py
-     23      12.0     2.0       87.0         1     app\main.py
+     57      12.7     4.3      118.7         3     app\main.py
 
 ===========================================================================================================
 !!!! Warnings (cyclomatic_complexity > 15 or length > 1000 or nloc > 1000000 or parameter_count > 100) !!!!
 ================================================
   NLOC    CCN   token  PARAM  length  location  
 ------------------------------------------------
+      33     25    350      1      33 _condition_kinds@351-383@app\models\rl\env.py
       22     18    279      2      28 analyze@107-134@app\models\rl\inputs.py
       18     20    236      2      19 _unsafe_functions@137-155@app\models\rl\inputs.py
       29     25    403      1      29 _kind_from_annotation@195-223@app\models\rl\inputs.py
@@ -256,4 +289,4 @@ NLOC    Avg.NLOC  AvgCCN  Avg.token  function_cnt    file
 ==========================================================================================
 Total nloc   Avg.NLOC  AvgCCN  Avg.token   Fun Cnt  Warning cnt   Fun Rt   nloc Rt
 ------------------------------------------------------------------------------------------
-      2724      10.0     4.0      103.0      210            6      0.03    0.08
+      3118      10.1     4.1      105.7      240            7      0.03    0.08
