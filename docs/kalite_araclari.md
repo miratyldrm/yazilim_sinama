@@ -65,25 +65,25 @@ Source Monitor (Campwood Software) **Python'u desteklemiyor**. Desteklediği dil
 
 ## 3. Test kapsamı (coverage.py)
 
-`python -m coverage run --source=app -m pytest` ile 119 test, **%89 satır kapsamı** (27 Kasım 2026, `main` commit `43cd9c5`). 24 Ekim'deki %93 yalnızca ilk 14 testin ölçümüydü.
+`python -m coverage run --source=app -m pytest` ile 152 test, **%89 satır kapsamı** (20 Aralık 2026, `main` commit `9485b73`; 27 Kasım'da 119 testle de %89 idi). 24 Ekim'deki %93 yalnızca ilk 14 testin ölçümüydü.
 
-Kapsamı düşük dosyalar: `app/main.py` %0 (giriş noktası), `app/models/rl/sandbox_worker.py` %20 (ayrı süreçte çalışıyor, coverage bu süreci görmüyor), `app/controllers/evaluation_controller.py` %62, `app/controllers/training_controller.py` %68, `app/models/rl/inputs.py` %82, `app/views/main_window.py` %87. Diğer tüm dosyalar %89 ve üzeri.
+Kapsamı düşük dosyalar: `app/main.py` %0 (giriş noktası), `app/models/rl/sandbox_worker.py` %19 (ayrı süreçte çalışıyor, coverage bu süreci görmüyor), `app/controllers/evaluation_controller.py` %65, `app/controllers/training_controller.py` %68, `app/models/rl/inputs.py` %82, `app/views/main_window.py` %87. Diğer tüm dosyalar %89 ve üzeri.
 
-## 4. Güncel lizard ölçümü (25 Kasım 2026; 16 Aralık'ta aynı çıktı)
+## 4. Güncel lizard ölçümü (20 Aralık 2026, `main` commit `9485b73`)
 
 Tam çıktı: `docs/lizard_raporu.txt` (`python -m lizard app`).
 
-| Ölçüt | 24 Ekim | 25 Kasım |
-|---|---|---|
-| Analiz edilen dosya | 11 | 25 |
-| Fonksiyon | 37 | 210 |
-| Toplam NLOC | 468 | 2724 |
-| Ortalama NLOC / fonksiyon | 8,8 | 10,0 |
-| Ortalama CCN | 2,9 | 4,0 |
-| Eşik aşımı (CCN > 15) | 0 | **6 fonksiyon** (%3) |
+| Ölçüt | 24 Ekim | 25 Kasım | 20 Aralık |
+|---|---|---|---|
+| Analiz edilen dosya | 11 | 25 | 28 |
+| Fonksiyon | 37 | 210 | 240 |
+| Toplam NLOC | 468 | 2724 | 3118 |
+| Ortalama NLOC / fonksiyon | 8,8 | 10,0 | 10,1 |
+| Ortalama CCN | 2,9 | 4,0 | 4,1 |
+| Eşik aşımı (CCN > 15) | 0 | 6 fonksiyon (%3) | **7 fonksiyon** (%3) |
 
-Eşiği aşanlar (hepsi Kişi A'nın kodunda): `mutation.py::_points` (CCN 31), `inputs.py::_kind_from_annotation` (25), `make_value` (22), `_unsafe_functions` (20), `_literals` (18), `analyze` (18). (`analyze` önceki listede atlanmıştı; `lizard_raporu.txt` 6 uyarı gösteriyor.) Hepsi çok dallı `ast` düğüm ayrıştırıcıları; bölünürse okunurluk artar, ama davranışları testlerle kapsandığından (`mutation.py` %99) feature freeze sonrasına bırakılabilir. Raporda bilinen bir bakım borcu olarak yazılacak.
+Eşiği aşanlar (hepsi Kişi A'nın kodunda): `mutation.py::_points` (CCN 31), `inputs.py::_kind_from_annotation` (25), `env.py::_condition_kinds` (25), `make_value` (22), `_unsafe_functions` (20), `_literals` (18), `analyze` (18). `_condition_kinds` 8 Aralık'ta eklenen deneysel dal koşulu özelliklerinden geliyor (varsayılan kapalı). 25 Kasım'a göre artış (+30 fonksiyon, +394 NLOC) bu özellikle açık dosya / proje modundan geliyor. Hepsi çok dallı `ast` düğüm ayrıştırıcıları; bölünürse okunurluk artar, ama davranışları testlerle kapsandığından (`mutation.py` %99) feature freeze sonrasına bırakıldı; final raporda bilinen bakım borcu olarak yazıldı.
 
 ## 5. Yapılacaklar (#27)
 - [x] SonarQube taramasını yenilemek (16 Aralık, `.\scripts\kalite_raporu.ps1 -Token <token>`); ekran görüntüsü `docs/screenshots/sonarqube_guncel.png`.
-- [ ] lizard çıktısının terminal ekran görüntüsünü `docs/screenshots/lizard.png` olarak eklemek (Source Monitor yerine).
+- [x] lizard çıktısının terminal ekran görüntüsünü `docs/screenshots/lizard.png` olarak eklemek (Source Monitor yerine; 20 Aralık, `python -m lizard app -C 15 -w`).
